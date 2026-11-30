@@ -1,0 +1,1669 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>שירה כהן — חדר בריחה וחידון חנוכה ומשפחה</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Heebo', sans-serif;
+      background: #0d1326;
+      color: #f8fafc;
+    }
+
+    #scene-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #scene-canvas.dragging {
+      cursor: grabbing;
+    }
+
+    #scene-canvas.hovering-object {
+      cursor: pointer;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 18px rgba(251, 191, 36, 0.35), 0 8px 24px rgba(15, 23, 42, 0.5); }
+      50% { box-shadow: 0 0 30px rgba(251, 191, 36, 0.7), 0 10px 30px rgba(15, 23, 42, 0.65); }
+    }
+
+    .animate-float {
+      animation: floatSlow 3.4s ease-in-out infinite;
+    }
+
+    .glow-gold {
+      animation: pulseGlow 2.6s ease-in-out infinite;
+    }
+
+    /* Custom subtle scrollbar for modal/cards on small screens */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.4);
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(251, 191, 36, 0.45);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-50 antialiased selection:bg-amber-400 selection:text-slate-950">
+
+  <!-- Three.js 3D Canvas -->
+  <canvas id="scene-canvas"></canvas>
+
+  <!-- Floating 3D Object Labels (Projected in screen space) -->
+  <div id="labels-layer" class="pointer-events-none fixed inset-0 z-10 overflow-hidden"></div>
+
+  <!-- Top HUD -->
+  <header id="top-hud" class="pointer-events-none fixed top-0 inset-x-0 z-20 p-3 sm:p-4 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+    <!-- Title & Progress -->
+    <div class="pointer-events-auto flex flex-wrap items-center gap-2.5 sm:gap-3 bg-slate-900/80 backdrop-blur-md border border-amber-400/25 rounded-2xl px-3.5 py-2.5 shadow-xl max-w-full">
+      <div class="flex items-center gap-2">
+        <span class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 via-yellow-500 to-orange-500 text-slate-950 font-black text-lg shadow-md">
+          🕯️
+        </span>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-amber-300">שירה כהן</h1>
+            <span class="text-[11px] font-bold bg-blue-500/20 text-blue-200 border border-blue-400/30 px-2 py-0.5 rounded-full">
+              חדר בריחה תלת־ממדי
+            </span>
+          </div>
+          <p class="text-[11px] sm:text-xs text-slate-300">חידון חנוכה והמשפחה של שירה</p>
+        </div>
+      </div>
+
+      <div class="h-7 w-px bg-slate-700/80 hidden sm:block"></div>
+
+      <!-- Progress Bar -->
+      <div class="flex items-center gap-2.5 min-w-[170px] sm:min-w-[205px]">
+        <div class="flex-1">
+          <div class="flex items-center justify-between text-xs font-bold mb-1">
+            <span class="text-slate-200">התקדמות בחדר</span>
+            <span id="progress-text" class="text-amber-300">0 / 6</span>
+          </div>
+          <div class="h-2.5 w-full bg-slate-800 rounded-full overflow-hidden border border-slate-700/70">
+            <div id="progress-bar" class="h-full w-0 bg-gradient-to-l from-amber-300 via-amber-400 to-orange-500 rounded-full transition-all duration-500"></div>
+          </div>
+        </div>
+        <div class="bg-slate-800/90 border border-amber-400/25 rounded-xl px-2.5 py-1 text-center">
+          <div class="text-[10px] text-slate-400 font-semibold">ניקוד</div>
+          <div id="score-text" class="text-sm font-black text-amber-300">0</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Action Controls -->
+    <div class="pointer-events-auto flex items-center justify-end gap-2">
+      <button
+        id="btn-stations-menu"
+        type="button"
+        class="px-3 py-2 rounded-xl bg-slate-900/85 hover:bg-slate-800 active:scale-95 border border-slate-700/80 text-xs sm:text-sm font-bold text-slate-100 shadow-lg backdrop-blur-md transition flex items-center gap-1.5"
+      >
+        <span>🧭</span>
+        <span>תחנות החדר</span>
+      </button>
+
+      <button
+        id="btn-reset-view"
+        type="button"
+        class="px-3 py-2 rounded-xl bg-slate-900/85 hover:bg-slate-800 active:scale-95 border border-slate-700/80 text-xs sm:text-sm font-bold text-slate-100 shadow-lg backdrop-blur-md transition flex items-center gap-1.5"
+        title="איפוס מצלמה"
+      >
+        <span>🎥</span>
+        <span class="hidden sm:inline">איפוס מבט</span>
+      </button>
+
+      <button
+        id="btn-sound-toggle"
+        type="button"
+        class="px-3 py-2 rounded-xl bg-slate-900/85 hover:bg-slate-800 active:scale-95 border border-amber-400/30 text-xs sm:text-sm font-bold text-amber-300 shadow-lg backdrop-blur-md transition flex items-center gap-1.5"
+        aria-label="השתק או הפעל צלילים"
+      >
+        <span id="sound-icon">🔊</span>
+        <span id="sound-label" class="hidden sm:inline">צלילים פעילים</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Bottom Compact Control Hint & Mobile D-Pad / Quick Move -->
+  <footer id="bottom-hud" class="pointer-events-none fixed bottom-0 inset-x-0 z-20 p-3 sm:p-4 flex flex-col items-center justify-end gap-2">
+    <div class="pointer-events-auto bg-slate-900/80 backdrop-blur-md border border-slate-700/70 rounded-2xl px-3.5 py-2 text-[11px] sm:text-xs text-slate-200 shadow-xl flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-center max-w-2xl">
+      <span>🖱️ <b>גרירה</b> לסיבוב המבט</span>
+      <span>⌨️ <b>WASD / חצים</b> להליכה בחדר</span>
+      <span>✨ <b>לחיצה על חפץ מואר</b> לפתיחת חידה</span>
+    </div>
+  </footer>
+
+  <!-- Toast / Message Box (Never using alert/confirm) -->
+  <div id="toast-banner" class="pointer-events-none fixed top-24 sm:top-20 left-1/2 -translate-x-1/2 z-40 transition-all duration-300 opacity-0 -translate-y-3 max-w-[92vw]">
+    <div id="toast-inner" class="bg-slate-900/95 border border-amber-400/50 text-amber-100 px-4 py-2.5 rounded-2xl shadow-2xl text-xs sm:text-sm font-bold flex items-center gap-2 backdrop-blur-md">
+      <span id="toast-icon">✨</span>
+      <span id="toast-message"></span>
+    </div>
+  </div>
+
+  <!-- Stations Quick Drawer Modal -->
+  <div id="stations-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-3 sm:p-5 bg-slate-950/75 backdrop-blur-sm">
+    <div class="w-full max-w-xl bg-slate-900 border border-amber-400/30 rounded-3xl shadow-2xl overflow-hidden max-h-[88vh] flex flex-col">
+      <div class="p-4 sm:p-5 border-b border-slate-800 flex items-center justify-between bg-gradient-to-l from-amber-500/10 to-blue-500/10">
+        <div>
+          <h2 class="text-lg sm:text-xl font-extrabold text-amber-300">🧭 מפת התחנות בחדר של שירה כהן</h2>
+          <p class="text-xs sm:text-sm text-slate-300 mt-0.5">לחצו על תחנה כדי לפנות אליה או לפתוח את החידה שלה</p>
+        </div>
+        <button id="close-stations-modal" type="button" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm transition">
+          ✕
+        </button>
+      </div>
+      <div id="stations-list" class="p-4 sm:p-5 space-y-2.5 overflow-y-auto custom-scroll"></div>
+    </div>
+  </div>
+
+  <!-- Quiz Challenge Card Modal -->
+  <div id="quiz-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-3 sm:p-5 bg-slate-950/75 backdrop-blur-sm">
+    <div class="w-full max-w-2xl bg-slate-900 border border-amber-400/35 rounded-3xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+      <!-- Quiz Header -->
+      <div class="p-4 sm:p-5 border-b border-slate-800 bg-gradient-to-l from-amber-500/15 via-slate-900 to-blue-600/15 flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div id="quiz-badge" class="h-12 w-12 shrink-0 rounded-2xl bg-amber-400/20 border border-amber-400/40 flex items-center justify-center text-2xl">
+            🕎
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="quiz-category-tag" class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30">
+                קטגוריה
+              </span>
+              <span id="quiz-status-tag" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+                תחנה 1 מתוך 6
+              </span>
+            </div>
+            <h2 id="quiz-station-title" class="text-lg sm:text-xl font-black text-white mt-1">כותרת התחנה</h2>
+          </div>
+        </div>
+        <button id="close-quiz-modal" type="button" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm transition shrink-0">
+          ✕
+        </button>
+      </div>
+
+      <!-- Quiz Body -->
+      <div class="p-4 sm:p-6 overflow-y-auto custom-scroll space-y-4">
+        <div class="bg-slate-800/75 border border-slate-700/80 rounded-2xl p-3.5 sm:p-4 text-xs sm:text-sm text-amber-100/95 leading-relaxed">
+          <span class="font-extrabold text-amber-300">💡 רמז מהחדר: </span>
+          <span id="quiz-clue-text"></span>
+        </div>
+
+        <div>
+          <p id="quiz-question-text" class="text-base sm:text-lg font-extrabold text-white leading-snug"></p>
+        </div>
+
+        <div id="quiz-options" class="grid grid-cols-1 gap-2.5"></div>
+
+        <!-- Feedback Area -->
+        <div id="quiz-feedback" class="hidden rounded-2xl p-4 border text-xs sm:text-sm leading-relaxed"></div>
+      </div>
+
+      <!-- Quiz Footer -->
+      <div class="p-4 sm:px-6 sm:py-4 border-t border-slate-800 bg-slate-900/95 flex flex-wrap items-center justify-between gap-2.5">
+        <button
+          id="quiz-hint-btn"
+          type="button"
+          class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-400/25 text-xs sm:text-sm font-bold transition flex items-center gap-1.5"
+        >
+          <span>🔎</span>
+          <span>עוד רמז קטן</span>
+        </button>
+
+        <div class="flex items-center gap-2 mr-auto">
+          <button
+            id="quiz-next-btn"
+            type="button"
+            class="hidden px-5 py-2.5 rounded-xl bg-gradient-to-l from-amber-400 to-orange-500 hover:brightness-110 active:scale-95 text-slate-950 text-xs sm:text-sm font-black shadow-lg transition"
+          >
+            המשך בחדר ←
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Welcome Intro Overlay -->
+  <div id="intro-overlay" class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/85 backdrop-blur-md">
+    <div class="w-full max-w-2xl bg-slate-900 border border-amber-400/35 rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+      <div class="p-5 sm:p-7 bg-gradient-to-bl from-amber-500/20 via-slate-900 to-blue-600/20 border-b border-slate-800 text-center">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-400/15 border border-amber-400/35 text-amber-300 text-xs font-extrabold mb-3 animate-float">
+          <span>🕎</span>
+          <span>חדר בריחה חגיגי • חנוכה ומשפחת כהן</span>
+        </div>
+        <h1 class="text-2xl sm:text-4xl font-black text-white tracking-tight">
+          שירה כהן <span class="text-amber-300">— חדר הבריחה</span>
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-300 mt-2 max-w-xl mx-auto leading-relaxed">
+          נכנסתם לחדר חמים ומלא אור של חנוכה ומשפחה! פתרו <b class="text-amber-300">6 חידות</b> על חנוכה ועל משפחת כהן, הדליקו את נרות החנוכייה ופתחו את דלת היציאה.
+        </p>
+      </div>
+
+      <div class="p-5 sm:p-7 overflow-y-auto custom-scroll space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-center">
+          <div class="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-3">
+            <div class="text-xl mb-1">🕯️</div>
+            <div class="text-xs font-extrabold text-amber-300">6 תחנות תלת־ממדיות</div>
+            <div class="text-[11px] text-slate-300 mt-0.5">חנוכייה, סביבון, סופגניות ועוד</div>
+          </div>
+          <div class="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-3">
+            <div class="text-xl mb-1">👨‍👩‍👧‍👦</div>
+            <div class="text-xs font-extrabold text-blue-300">חידות משפחת כהן</div>
+            <div class="text-[11px] text-slate-300 mt-0.5">6 נפשות, כלים, לימודים ועבודה</div>
+          </div>
+          <div class="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-3">
+            <div class="text-xl mb-1">🚪</div>
+            <div class="text-xs font-extrabold text-emerald-300">פתיחת דלת היציאה</div>
+            <div class="text-[11px] text-slate-300 mt-0.5">כל תשובה נכונה מקרבת לניצחון</div>
+          </div>
+        </div>
+
+        <div class="bg-slate-800/50 border border-slate-700/60 rounded-2xl p-3.5 text-xs text-slate-300 leading-relaxed">
+          <b class="text-amber-300">איך משחקים?</b> גררו את העכבר או האצבע כדי להסתכל סביב בחדר התלת־ממדי, השתמשו ב-<b>WASD</b> או <b>חצים</b> כדי להתקדם, ולחצו על החפצים הזוהרים או פתחו את תפריט <b>תחנות החדר</b>.
+        </div>
+      </div>
+
+      <div class="p-5 sm:px-7 sm:py-5 border-t border-slate-800 bg-slate-900 flex items-center justify-center">
+        <button
+          id="btn-start-game"
+          type="button"
+          class="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-gradient-to-l from-amber-400 via-yellow-400 to-orange-500 hover:brightness-110 active:scale-95 text-slate-950 font-black text-base sm:text-lg shadow-xl glow-gold transition cursor-pointer"
+        >
+          כניסה לחדר של שירה כהן ✨
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Finale Celebration Modal -->
+  <div id="finale-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-slate-950/85 backdrop-blur-md">
+    <div class="w-full max-w-2xl bg-slate-900 border border-amber-400/45 rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+      <div class="p-5 sm:p-7 bg-gradient-to-bl from-amber-400/25 via-emerald-500/15 to-blue-600/20 border-b border-slate-800 text-center">
+        <div class="text-4xl sm:text-5xl mb-2">🎉🕎🏆</div>
+        <h2 class="text-2xl sm:text-3xl font-black text-amber-300">כל הכבוד! פתחתם את החדר של שירה כהן!</h2>
+        <p class="text-xs sm:text-sm text-slate-200 mt-1.5">
+          כל הנרות דולקים, הדלת נפתחה, והאור של חנוכה ומשפחת כהן מאיר את כל החדר!
+        </p>
+
+        <div class="mt-4 inline-flex items-center gap-4 bg-slate-950/70 border border-amber-400/30 rounded-2xl px-5 py-2.5">
+          <div>
+            <div class="text-[11px] text-slate-400 font-bold">ניקוד סופי</div>
+            <div id="finale-score" class="text-xl sm:text-2xl font-black text-amber-300">0</div>
+          </div>
+          <div class="h-8 w-px bg-slate-700"></div>
+          <div>
+            <div class="text-[11px] text-slate-400 font-bold">תחנות שהושלמו</div>
+            <div id="finale-completed" class="text-xl sm:text-2xl font-black text-emerald-300">6 / 6</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-5 sm:p-6 overflow-y-auto custom-scroll space-y-4 text-xs sm:text-sm">
+        <div class="bg-slate-800/75 border border-slate-700/80 rounded-2xl p-4 space-y-2">
+          <h3 class="font-black text-amber-300 text-sm sm:text-base">👨‍👩‍👧‍👦 סיכום משפחת כהן (6 נפשות)</h3>
+          <ul class="space-y-1.5 text-slate-200 leading-relaxed">
+            <li>• <b>נועה:</b> האחות הבכורה, לומדת במזמור.</li>
+            <li>• <b>טליה:</b> האחות שאחרי הכי קטנה, בכיתה י״ב.</li>
+            <li>• <b>עידו:</b> האח אחד לפני האחרון, לומד בישיבה.</li>
+            <li>• <b>שירה כהן:</b> הכי קטנה, בכיתה ד׳, ומנגנת על <b>5 כלי נגינה</b>!</li>
+            <li>• <b>אמא מיטל:</b> עורכת דין.</li>
+            <li>• <b>אבא רונן:</b> עובד ב-AI (בינה מלאכותית).</li>
+          </ul>
+        </div>
+
+        <div class="bg-blue-950/40 border border-blue-400/25 rounded-2xl p-4 space-y-1.5">
+          <h3 class="font-black text-blue-300 text-sm sm:text-base">🕎 סיכום אור החנוכה</h3>
+          <p class="text-slate-200 leading-relaxed">
+            בלילה השמיני של חנוכה מדליקים <b>8 נרות</b> (ובסך הכול <b>9 נרות</b> יחד עם השמש). בארץ מופיעות על הסביבון האותיות <b>נ, ג, ה, פ</b> — ״נס גדול היה פה״, זכר לנס פך השמן של המכבים, הסופגניות והלביבות. חג אורים שמח!
+          </p>
+        </div>
+      </div>
+
+      <div class="p-4 sm:px-7 sm:py-5 border-t border-slate-800 bg-slate-900 flex flex-wrap items-center justify-center gap-3">
+        <button
+          id="btn-play-again"
+          type="button"
+          class="px-6 py-3 rounded-2xl bg-gradient-to-l from-amber-400 to-orange-500 hover:brightness-110 active:scale-95 text-slate-950 font-black text-sm sm:text-base shadow-lg transition cursor-pointer"
+        >
+          שחקו שוב 🔄
+        </button>
+        <button
+          id="btn-stay-in-room"
+          type="button"
+          class="px-5 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 font-bold text-sm sm:text-base transition cursor-pointer"
+        >
+          הישארו לטייל בחדר המואר
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Web Audio API Sound Effects Engine
+     * Generates warm chimes, celebratory arpeggios, click sounds, and gentle error tones
+     * without requiring any external audio files.
+     */
+    class SoundFX {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+
+      ensureContext() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            this.ctx = new AudioCtx();
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        if (!this.muted) {
+          this.ensureContext();
+          this.playClick();
+        }
+        return this.muted;
+      }
+
+      playClick() {
+        if (this.muted) return;
+        this.ensureContext();
+        if (!this.ctx) return;
+        try {
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(740, now + 0.06);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.075);
+        } catch (e) {}
+      }
+
+      playCorrect() {
+        if (this.muted) return;
+        this.ensureContext();
+        if (!this.ctx) return;
+        try {
+          const notes = [523.25, 659.25, 783.99, 1046.5]; // C5, E5, G5, C6
+          const now = this.ctx.currentTime;
+          notes.forEach((freq, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            const start = now + idx * 0.08;
+            osc.frequency.setValueAtTime(freq, start);
+            gain.gain.setValueAtTime(0.001, start);
+            gain.gain.linearRampToValueAtTime(0.14, start + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, start + 0.35);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(start);
+            osc.stop(start + 0.36);
+          });
+        } catch (e) {}
+      }
+
+      playWrong() {
+        if (this.muted) return;
+        this.ensureContext();
+        if (!this.ctx) return;
+        try {
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(250, now);
+          osc.frequency.linearRampToValueAtTime(185, now + 0.22);
+          gain.gain.setValueAtTime(0.07, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.25);
+        } catch (e) {}
+      }
+
+      playFanfare() {
+        if (this.muted) return;
+        this.ensureContext();
+        if (!this.ctx) return;
+        try {
+          const melody = [
+            { f: 523.25, t: 0.0, d: 0.14 },
+            { f: 659.25, t: 0.13, d: 0.14 },
+            { f: 783.99, t: 0.26, d: 0.14 },
+            { f: 1046.5, t: 0.40, d: 0.25 },
+            { f: 783.99, t: 0.66, d: 0.14 },
+            { f: 1046.5, t: 0.82, d: 0.45 }
+          ];
+          const now = this.ctx.currentTime;
+          melody.forEach(({ f, t, d }) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(f, now + t);
+            gain.gain.setValueAtTime(0.001, now + t);
+            gain.gain.linearRampToValueAtTime(0.16, now + t + 0.025);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + t + d);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now + t);
+            osc.stop(now + t + d + 0.02);
+          });
+        } catch (e) {}
+      }
+    }
+
+    const soundFX = new SoundFX();
+
+    /**
+     * 6 Interactive Stations Combining Hanukkah Trivia & Shira Cohen's Family Facts
+     */
+    const STATIONS = [
+      {
+        id: 'menorah',
+        title: 'החנוכייה המנצנצת',
+        badge: '🕎',
+        category: 'חנוכה • אור הנרות',
+        position: [0, 1.35, -5.3],
+        cameraFocus: [0, 2.3, -1.8],
+        clue: 'על השידה החגיגית עומדת חנוכייה מוזהבת ומוכנה ללילה האחרון של חנוכה.',
+        extraHint: 'ספרו את נרות החנוכה עצמם בלילה השמיני (ולא את השמש שמדליק אותם).',
+        question: 'כמה נרות של חנוכה מדליקים בלילה האחרון (השמיני) של חנוכה?',
+        options: [
+          '7 נרות',
+          '8 נרות (ו-9 בסך הכול כולל השמש)',
+          '6 נרות',
+          '10 נרות'
+        ],
+        correctIndex: 1,
+        explanation: 'נכון מאוד! בלילה השמיני של חנוכה מדליקים 8 נרות, ויחד עם השמש יש 9 נרות על החנוכייה.'
+      },
+      {
+        id: 'dreidel',
+        title: 'הסביבון המסתובב',
+        badge: '🪀',
+        category: 'חנוכה • מסורת וסמלים',
+        position: [-4.6, 1.15, -2.4],
+        cameraFocus: [-1.8, 2.1, 0.2],
+        clue: 'סביבון כחול-זהב מסתובב בעדינות ומציג ארבע אותיות עבריות מיוחדות.',
+        extraHint: 'האותיות בארץ מסמלות את המשפט: נס גדול היה פה.',
+        question: 'אילו ארבע אותיות מופיעות על סביבון בארץ ישראל?',
+        options: [
+          'נ, ג, ה, ש',
+          'נ, ג, ה, פ',
+          'א, ב, ג, ד',
+          'מ, כ, ב, י'
+        ],
+        correctIndex: 1,
+        explanation: 'מצוין! על סביבון בארץ מופיעות האותיות נ, ג, ה, פ — ראשי תיבות של ״נס גדול היה פה״.'
+      },
+      {
+        id: 'music_corner',
+        title: 'פינת המוזיקה של שירה',
+        badge: '🎶',
+        category: 'המשפחה • שירה ונועה',
+        position: [4.6, 1.2, -2.2],
+        cameraFocus: [1.8, 2.1, 0.2],
+        clue: 'בפינת המוזיקה מונחים כלי נגינה ולצידם תווים חגיגיים שמתאימים גם ללימודי מוזיקה.',
+        extraHint: 'שירה היא הכי קטנה במשפחה (בכיתה ד׳) ומנגנת על מספר כלי נגינה שלם — חמישה!',
+        question: 'כמה נפשות יש במשפחת כהן, על כמה כלי נגינה שירה מנגנת, ואיפה לומדת האחות הבכורה נועה?',
+        options: [
+          '6 במשפחה, שירה מנגנת על 5 כלי נגינה, ונועה לומדת במזמור',
+          '5 במשפחה, שירה מנגנת על 3 כלי נגינה, ונועה לומדת באולפנה',
+          '6 במשפחה, שירה מנגנת על 2 כלי נגינה, ונועה בכיתה י״ב',
+          '4 במשפחה, שירה מנגנת על 5 כלי נגינה, ונועה בישיבה'
+        ],
+        correctIndex: 0,
+        explanation: 'בול! אתם 6 במשפחה, שירה (הכי קטנה, בכיתה ד׳) מנגנת על 5 כלי נגינה, ונועה האחות הבכורה לומדת במזמור.'
+      },
+      {
+        id: 'siblings_shelf',
+        title: 'מדף האחים והאחיות',
+        badge: '📚',
+        category: 'המשפחה • טליה ועידו',
+        position: [-4.7, 1.35, 2.2],
+        cameraFocus: [-1.8, 2.1, 2.5],
+        clue: 'על המדף מסודרים ספרי לימוד ומחברות של האחים והאחיות של שירה.',
+        extraHint: 'טליה היא אחרי הכי קטנה והיא בכיתה י״ב, ועידו הוא האח אחד לפני האחרון ולומד בישיבה.',
+        question: 'מה נכון לגבי טליה ועידו במשפחה?',
+        options: [
+          'טליה בכיתה ח׳ ועידו בצבא',
+          'טליה בכיתה י״ב (אחרי הכי קטנה) ועידו לומד בישיבה (אח אחד לפני האחרון)',
+          'טליה היא האחות הבכורה ועידו בכיתה ד׳',
+          'טליה לומדת במזמור ועידו עורך דין'
+        ],
+        correctIndex: 1,
+        explanation: 'מעולה! טליה (אחרי הכי קטנה) בכיתה י״ב, ועידו (האח אחד לפני האחרון) לומד בישיבה.'
+      },
+      {
+        id: 'parents_desk',
+        title: 'שולחן ההורים החכם',
+        badge: '💼',
+        category: 'המשפחה • אמא מיטל ואבא רונן',
+        position: [4.7, 1.3, 2.2],
+        cameraFocus: [1.8, 2.1, 2.5],
+        clue: 'על השולחן מונחים תיק עבודה מסודר ומסך עם רעיונות חכמים וחדשניים.',
+        extraHint: 'אמא מיטל עוסקת במשפטים, ואבא רונן עובד בתחום הבינה המלאכותית (AI).',
+        question: 'במה עוסקים אמא מיטל ואבא רונן?',
+        options: [
+          'מיטל מורה למוזיקה ורונן רופא',
+          'מיטל עורכת דין ורונן עובד ב-AI (בינה מלאכותית)',
+          'מיטל מהנדסת ורונן לומד בישיבה',
+          'מיטל עורכת דין ורונן מנגן ב-5 כלים'
+        ],
+        correctIndex: 1,
+        explanation: 'נכון מאוד! אמא מיטל עורכת דין, ואבא רונן עובד ב-AI (בינה מלאכותית).'
+      },
+      {
+        id: 'sufganiyot_door',
+        title: 'מגש הסופגניות ודלת הבריחה',
+        badge: '🍩',
+        category: 'חנוכה • נס פך השמן והיציאה',
+        position: [0, 1.5, 5.4],
+        cameraFocus: [0, 2.1, 2.2],
+        clue: 'ליד דלת היציאה מחכה מגש סופגניות מתוקות לזכר נס פך השמן של המכבים.',
+        extraHint: 'המכבים מצאו פך שמן טהור שהספיק ליום אחד, ובדרך נס דלק שמונה ימים.',
+        question: 'על איזה נס מרכזי חוגגים את חנוכה, ומה נהוג לאכול בחג?',
+        options: [
+          'נס קריעת ים סוף ואוכלים מצות',
+          'נס פך השמן של המכבים שהספיק לשמונה ימים, ואוכלים סופגניות ולביבות',
+          'נס מתן תורה ואוכלים עוגות דבש',
+          'נס הצלת העיר שושן ואוכלים אוזני המן'
+        ],
+        correctIndex: 1,
+        explanation: 'כל הכבוד! חנוכה נחגג לזכר נס פך השמן של המכבים שדלק 8 ימים, ונהוג לאכול סופגניות ולביבות.'
+      }
+    ];
+
+    /**
+     * Application State
+     */
+    const state = {
+      completedIds: new Set(),
+      score: 0,
+      activeStationId: null,
+      answeredCurrentQuestion: false,
+      usedExtraHint: false,
+      roomCompleted: false,
+      stayAfterWin: false
+    };
+
+    /**
+     * UI References
+     */
+    const ui = {
+      canvas: document.getElementById('scene-canvas'),
+      labelsLayer: document.getElementById('labels-layer'),
+      progressText: document.getElementById('progress-text'),
+      progressBar: document.getElementById('progress-bar'),
+      scoreText: document.getElementById('score-text'),
+      toastBanner: document.getElementById('toast-banner'),
+      toastIcon: document.getElementById('toast-icon'),
+      toastMessage: document.getElementById('toast-message'),
+      stationsModal: document.getElementById('stations-modal'),
+      stationsList: document.getElementById('stations-list'),
+      quizModal: document.getElementById('quiz-modal'),
+      quizBadge: document.getElementById('quiz-badge'),
+      quizCategoryTag: document.getElementById('quiz-category-tag'),
+      quizStatusTag: document.getElementById('quiz-status-tag'),
+      quizStationTitle: document.getElementById('quiz-station-title'),
+      quizClueText: document.getElementById('quiz-clue-text'),
+      quizQuestionText: document.getElementById('quiz-question-text'),
+      quizOptions: document.getElementById('quiz-options'),
+      quizFeedback: document.getElementById('quiz-feedback'),
+      quizHintBtn: document.getElementById('quiz-hint-btn'),
+      quizNextBtn: document.getElementById('quiz-next-btn'),
+      introOverlay: document.getElementById('intro-overlay'),
+      finaleModal: document.getElementById('finale-modal'),
+      finaleScore: document.getElementById('finale-score'),
+      finaleCompleted: document.getElementById('finale-completed'),
+      soundIcon: document.getElementById('sound-icon'),
+      soundLabel: document.getElementById('sound-label')
+    };
+
+    let toastTimer = null;
+    function showToast(message, icon = '✨') {
+      ui.toastIcon.textContent = icon;
+      ui.toastMessage.textContent = message;
+      ui.toastBanner.classList.remove('opacity-0', '-translate-y-3');
+      ui.toastBanner.classList.add('opacity-100', 'translate-y-0');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        ui.toastBanner.classList.remove('opacity-100', 'translate-y-0');
+        ui.toastBanner.classList.add('opacity-0', '-translate-y-3');
+      }, 2800);
+    }
+
+    function updateHUD() {
+      const doneCount = state.completedIds.size;
+      const total = STATIONS.length;
+      ui.progressText.textContent = `${doneCount} / ${total}`;
+      ui.progressBar.style.width = `${(doneCount / total) * 100}%`;
+      ui.scoreText.textContent = String(state.score);
+    }
+
+    /**
+     * Three.js 3D Room Setup
+     */
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0c1324);
+    scene.fog = new THREE.FogExp2(0x0c1324, 0.022);
+
+    const camera = new THREE.PerspectiveCamera(
+      55,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      100
+    );
+
+    // Camera orbit & walking rig
+    const cameraRig = {
+      targetPos: new THREE.Vector3(0, 2.35, 0.2),
+      currentPos: new THREE.Vector3(0, 2.35, 0.2),
+      yaw: 0,          // horizontal angle (0 faces -Z toward Menorah)
+      pitch: -0.14,    // vertical tilt
+      targetYaw: 0,
+      targetPitch: -0.14,
+      distance: 0.01
+    };
+
+    const renderer = new THREE.WebGLRenderer({
+      canvas: ui.canvas,
+      antialias: true,
+      powerPreference: 'high-performance'
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+
+    // Lighting
+    const ambientLight = new THREE.AmbientLight(0x88a4d8, 0.65);
+    scene.add(ambientLight);
+
+    const hemiLight = new THREE.HemisphereLight(0xffe6b3, 0x1e293b, 0.55);
+    scene.add(hemiLight);
+
+    const warmCenterLight = new THREE.PointLight(0xffbe55, 1.5, 18, 1.6);
+    warmCenterLight.position.set(0, 4.2, 0);
+    warmCenterLight.castShadow = true;
+    scene.add(warmCenterLight);
+
+    const menorahLight = new THREE.PointLight(0xff9d2e, 2.2, 11, 1.5);
+    menorahLight.position.set(0, 2.1, -4.6);
+    scene.add(menorahLight);
+
+    // Room dimensions: 12m x 12m x 5.2m height
+    const ROOM_HALF = 5.8;
+    const ROOM_HEIGHT = 5.2;
+
+    // Floor
+    const floorGeo = new THREE.PlaneGeometry(ROOM_HALF * 2, ROOM_HALF * 2);
+    const floorMat = new THREE.MeshStandardMaterial({
+      color: 0x241b16,
+      roughness: 0.72,
+      metalness: 0.08
+    });
+    const floor = new THREE.Mesh(floorGeo, floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    // Woven festive rug in the middle of the room
+    const rugGeo = new THREE.CylinderGeometry(3.2, 3.2, 0.03, 48);
+    const rugMat = new THREE.MeshStandardMaterial({
+      color: 0x1d3557,
+      roughness: 0.9
+    });
+    const rug = new THREE.Mesh(rugGeo, rugMat);
+    rug.position.set(0, 0.015, 0);
+    rug.receiveShadow = true;
+    scene.add(rug);
+
+    const rugTrimGeo = new THREE.RingGeometry(2.95, 3.15, 48);
+    const rugTrimMat = new THREE.MeshStandardMaterial({
+      color: 0xfbbf24,
+      roughness: 0.6,
+      side: THREE.DoubleSide
+    });
+    const rugTrim = new THREE.Mesh(rugTrimGeo, rugTrimMat);
+    rugTrim.rotation.x = -Math.PI / 2;
+    rugTrim.position.y = 0.032;
+    scene.add(rugTrim);
+
+    // Walls
+    const wallMat = new THREE.MeshStandardMaterial({
+      color: 0x1a243b,
+      roughness: 0.85,
+      metalness: 0.05
+    });
+
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(ROOM_HALF * 2, ROOM_HEIGHT, 0.3), wallMat);
+    backWall.position.set(0, ROOM_HEIGHT / 2, -ROOM_HALF);
+    backWall.receiveShadow = true;
+    scene.add(backWall);
+
+    const frontWall = new THREE.Mesh(new THREE.BoxGeometry(ROOM_HALF * 2, ROOM_HEIGHT, 0.3), wallMat);
+    frontWall.position.set(0, ROOM_HEIGHT / 2, ROOM_HALF);
+    frontWall.receiveShadow = true;
+    scene.add(frontWall);
+
+    const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.3, ROOM_HEIGHT, ROOM_HALF * 2), wallMat);
+    leftWall.position.set(-ROOM_HALF, ROOM_HEIGHT / 2, 0);
+    leftWall.receiveShadow = true;
+    scene.add(leftWall);
+
+    const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.3, ROOM_HEIGHT, ROOM_HALF * 2), wallMat);
+    rightWall.position.set(ROOM_HALF, ROOM_HEIGHT / 2, 0);
+    rightWall.receiveShadow = true;
+    scene.add(rightWall);
+
+    // Decorative gold crown molding & string lights around room
+    const moldingMat = new THREE.MeshStandardMaterial({
+      color: 0xd97706,
+      metalness: 0.55,
+      roughness: 0.35
+    });
+    const topTrim = new THREE.Mesh(new THREE.BoxGeometry(ROOM_HALF * 2, 0.14, 0.36), moldingMat);
+    topTrim.position.set(0, ROOM_HEIGHT - 0.15, -ROOM_HALF + 0.04);
+    scene.add(topTrim);
+
+    // Festive glowing bulbs along back wall
+    const fairyBulbs = [];
+    for (let i = -4; i <= 4; i++) {
+      const bulbMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.09, 12, 12),
+        new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xfde047 : 0x60a5fa })
+      );
+      bulbMesh.position.set(i * 1.15, 3.85 - Math.abs(i) * 0.06, -ROOM_HALF + 0.25);
+      scene.add(bulbMesh);
+      fairyBulbs.push({ mesh: bulbMesh, phase: i * 0.7 });
+    }
+
+    // Helper to build tables/stands
+    function createStand(x, z, width = 1.6, height = 1.0, depth = 1.0, color = 0x3b2618) {
+      const group = new THREE.Group();
+      const top = new THREE.Mesh(
+        new THREE.BoxGeometry(width, 0.12, depth),
+        new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.1 })
+      );
+      top.position.y = height;
+      top.castShadow = true;
+      top.receiveShadow = true;
+      group.add(top);
+
+      const legGeo = new THREE.BoxGeometry(0.12, height, 0.12);
+      const legMat = new THREE.MeshStandardMaterial({ color: 0x26180f, roughness: 0.7 });
+      const offsets = [
+        [-width / 2 + 0.12, -depth / 2 + 0.12],
+        [width / 2 - 0.12, -depth / 2 + 0.12],
+        [-width / 2 + 0.12, depth / 2 - 0.12],
+        [width / 2 - 0.12, depth / 2 - 0.12]
+      ];
+      offsets.forEach(([lx, lz]) => {
+        const leg = new THREE.Mesh(legGeo, legMat);
+        leg.position.set(lx, height / 2, lz);
+        leg.castShadow = true;
+        group.add(leg);
+      });
+
+      group.position.set(x, 0, z);
+      scene.add(group);
+      return group;
+    }
+
+    // Stands for stations
+    createStand(0, -5.1, 2.2, 1.05, 1.0, 0x3d251e);     // Menorah console
+    createStand(-4.5, -2.4, 1.3, 0.95, 1.3, 0x2c3e5e);  // Dreidel table
+    createStand(4.5, -2.2, 1.5, 0.95, 1.3, 0x472a1d);   // Music table
+    createStand(-4.6, 2.2, 1.3, 1.1, 1.5, 0x3b2618);    // Siblings shelf
+    createStand(4.6, 2.2, 1.5, 1.0, 1.3, 0x25324b);     // Parents desk
+    createStand(0, 5.1, 2.0, 1.0, 1.0, 0x42281c);      // Sufganiyot table
+
+    // Escape Door on Front Wall (+Z)
+    const doorGroup = new THREE.Group();
+    doorGroup.position.set(0, 0, ROOM_HALF - 0.12);
+    const doorFrame = new THREE.Mesh(
+      new THREE.BoxGeometry(2.1, 3.1, 0.28),
+      new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.5 })
+    );
+    doorFrame.position.y = 1.55;
+    doorGroup.add(doorFrame);
+
+    const doorPanelMat = new THREE.MeshStandardMaterial({
+      color: 0x92400e,
+      emissive: 0x000000,
+      roughness: 0.45
+    });
+    const doorPanel = new THREE.Mesh(new THREE.BoxGeometry(1.75, 2.85, 0.22), doorPanelMat);
+    doorPanel.position.set(0, 1.45, 0.05);
+    doorGroup.add(doorPanel);
+
+    // Lock indicator light above door
+    const lockIndicatorMat = new THREE.MeshBasicMaterial({ color: 0xf87171 });
+    const lockIndicator = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 16), lockIndicatorMat);
+    lockIndicator.position.set(0, 3.3, 0.22);
+    doorGroup.add(lockIndicator);
+    scene.add(doorGroup);
+
+    /**
+     * Build Interactive 3D Station Meshes & Flames
+     */
+    const interactiveMeshes = [];
+    const stationVisuals = {};
+    const candleFlames = [];
+    let dreidelSpinner = null;
+    let musicNoteGroup = null;
+
+    function createStationVisuals() {
+      const goldMat = new THREE.MeshStandardMaterial({
+        color: 0xfbbf24,
+        metalness: 0.75,
+        roughness: 0.25
+      });
+
+      // 1. Menorah (9 branches)
+      const menorahGroup = new THREE.Group();
+      menorahGroup.position.set(0, 1.11, -5.1);
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 0.1, 24), goldMat);
+      base.position.y = 0.05;
+      menorahGroup.add(base);
+
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.55, 16), goldMat);
+      stem.position.y = 0.35;
+      menorahGroup.add(stem);
+
+      const crossbar = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.06, 0.08), goldMat);
+      crossbar.position.y = 0.62;
+      menorahGroup.add(crossbar);
+
+      const candleMat = new THREE.MeshStandardMaterial({ color: 0xfffbeb, roughness: 0.4 });
+      const flameMat = new THREE.MeshBasicMaterial({ color: 0xffb703 });
+
+      for (let i = -4; i <= 4; i++) {
+        const cx = i * 0.16;
+        const cy = i === 0 ? 0.72 : 0.65;
+        const candle = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.24, 10), candleMat);
+        candle.position.set(cx, cy + 0.1, 0);
+        menorahGroup.add(candle);
+
+        const flame = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.12, 10), flameMat);
+        flame.position.set(cx, cy + 0.26, 0);
+        // Initially only shamash (0) is lit; others light up as stations are solved!
+        flame.visible = i === 0;
+        menorahGroup.add(flame);
+        candleFlames.push({ mesh: flame, index: i, phase: i * 1.1 });
+      }
+
+      menorahGroup.userData = { stationId: 'menorah' };
+      menorahGroup.traverse((child) => { child.userData.stationId = 'menorah'; interactiveMeshes.push(child); });
+      scene.add(menorahGroup);
+      stationVisuals.menorah = menorahGroup;
+
+      // 2. Dreidel
+      const dreidelGroup = new THREE.Group();
+      dreidelGroup.position.set(-4.5, 1.01, -2.4);
+      dreidelSpinner = new THREE.Group();
+      dreidelSpinner.position.y = 0.35;
+
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.22, 4), goldMat);
+      tip.rotation.x = Math.PI;
+      tip.position.y = -0.22;
+      dreidelSpinner.add(tip);
+
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(0.34, 0.34, 0.34),
+        new THREE.MeshStandardMaterial({ color: 0x2563eb, metalness: 0.35, roughness: 0.35 })
+      );
+      dreidelSpinner.add(body);
+
+      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.22, 12), goldMat);
+      handle.position.y = 0.26;
+      dreidelSpinner.add(handle);
+
+      dreidelGroup.add(dreidelSpinner);
+      dreidelGroup.traverse((child) => { child.userData.stationId = 'dreidel'; interactiveMeshes.push(child); });
+      scene.add(dreidelGroup);
+      stationVisuals.dreidel = dreidelGroup;
+
+      // 3. Music Corner (Piano keyboard strip + floating musical spheres)
+      const musicGroup = new THREE.Group();
+      musicGroup.position.set(4.5, 1.01, -2.2);
+      const board = new THREE.Mesh(
+        new THREE.BoxGeometry(0.95, 0.1, 0.42),
+        new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.4 })
+      );
+      board.position.y = 0.05;
+      musicGroup.add(board);
+
+      for (let k = -3; k <= 3; k++) {
+        const key = new THREE.Mesh(
+          new THREE.BoxGeometry(0.1, 0.06, 0.32),
+          new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3 })
+        );
+        key.position.set(k * 0.12, 0.12, 0.02);
+        musicGroup.add(key);
+      }
+
+      musicNoteGroup = new THREE.Group();
+      musicNoteGroup.position.y = 0.42;
+      const noteColors = [0xf472b6, 0x38bdf8, 0xfbbf24, 0x34d399, 0xa78bfa];
+      noteColors.forEach((col, idx) => {
+        const sphere = new THREE.Mesh(
+          new THREE.SphereGeometry(0.065, 12, 12),
+          new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.25 })
+        );
+        const angle = (idx / noteColors.length) * Math.PI * 2;
+        sphere.position.set(Math.cos(angle) * 0.28, (idx % 2) * 0.08, Math.sin(angle) * 0.28);
+        musicNoteGroup.add(sphere);
+      });
+      musicGroup.add(musicNoteGroup);
+
+      musicGroup.traverse((child) => { child.userData.stationId = 'music_corner'; interactiveMeshes.push(child); });
+      scene.add(musicGroup);
+      stationVisuals.music_corner = musicGroup;
+
+      // 4. Siblings Shelf (Color-coded books for siblings)
+      const shelfGroup = new THREE.Group();
+      shelfGroup.position.set(-4.6, 1.16, 2.2);
+      const bookColors = [0xef4444, 0x3b82f6, 0x10b981, 0xf59e0b];
+      bookColors.forEach((col, i) => {
+        const book = new THREE.Mesh(
+          new THREE.BoxGeometry(0.28, 0.38, 0.1),
+          new THREE.MeshStandardMaterial({ color: col, roughness: 0.55 })
+        );
+        book.position.set(0, 0.19, (i - 1.5) * 0.15);
+        book.rotation.z = (i - 1.5) * 0.06;
+        shelfGroup.add(book);
+      });
+      shelfGroup.traverse((child) => { child.userData.stationId = 'siblings_shelf'; interactiveMeshes.push(child); });
+      scene.add(shelfGroup);
+      stationVisuals.siblings_shelf = shelfGroup;
+
+      // 5. Parents Desk (Briefcase + Glowing AI Core)
+      const parentsGroup = new THREE.Group();
+      parentsGroup.position.set(4.6, 1.06, 2.2);
+      const briefcase = new THREE.Mesh(
+        new THREE.BoxGeometry(0.45, 0.28, 0.16),
+        new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.5 })
+      );
+      briefcase.position.set(0, 0.14, -0.22);
+      parentsGroup.add(briefcase);
+
+      const aiOrb = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.18, 1),
+        new THREE.MeshStandardMaterial({
+          color: 0x38bdf8,
+          emissive: 0x0284c7,
+          emissiveIntensity: 0.65,
+          wireframe: false
+        })
+      );
+      aiOrb.position.set(0, 0.34, 0.18);
+      parentsGroup.add(aiOrb);
+
+      parentsGroup.traverse((child) => { child.userData.stationId = 'parents_desk'; interactiveMeshes.push(child); });
+      scene.add(parentsGroup);
+      stationVisuals.parents_desk = parentsGroup;
+
+      // 6. Sufganiyot Tray by Exit Door
+      const sufGroup = new THREE.Group();
+      sufGroup.position.set(0, 1.06, 5.1);
+      const tray = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.55, 0.62, 0.06, 24),
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.5, roughness: 0.25 })
+      );
+      tray.position.y = 0.03;
+      sufGroup.add(tray);
+
+      const donutMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.75 });
+      const jamMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.4 });
+      const donutCoords = [
+        [-0.22, 0.12, -0.1],
+        [0.22, 0.12, -0.1],
+        [0, 0.12, 0.2]
+      ];
+      donutCoords.forEach(([dx, dy, dz]) => {
+        const donut = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 12), donutMat);
+        donut.scale.set(1.15, 0.65, 1.15);
+        donut.position.set(dx, dy, dz);
+        sufGroup.add(donut);
+
+        const jam = new THREE.Mesh(new THREE.SphereGeometry(0.04, 10, 10), jamMat);
+        jam.position.set(dx, dy + 0.08, dz);
+        sufGroup.add(jam);
+      });
+
+      sufGroup.traverse((child) => { child.userData.stationId = 'sufganiyot_door'; interactiveMeshes.push(child); });
+      scene.add(sufGroup);
+      stationVisuals.sufganiyot_door = sufGroup;
+    }
+
+    createStationVisuals();
+
+    /**
+     * Light more menorah candles & unlock door as stations are solved
+     */
+    function syncRoomVisualProgress() {
+      const doneCount = state.completedIds.size;
+      // Light up candles on menorah progressively (up to all 8 + shamash)
+      const litPairs = Math.min(4, Math.ceil((doneCount / STATIONS.length) * 4));
+      candleFlames.forEach(({ mesh, index }) => {
+        if (index === 0) {
+          mesh.visible = true;
+        } else {
+          mesh.visible = Math.abs(index) <= litPairs || doneCount === STATIONS.length;
+        }
+      });
+
+      menorahLight.intensity = 2.0 + doneCount * 0.45;
+
+      if (doneCount === STATIONS.length) {
+        lockIndicatorMat.color.setHex(0x34d399);
+        doorPanelMat.emissive.setHex(0x065f46);
+        doorPanelMat.emissiveIntensity = 0.45;
+        warmCenterLight.intensity = 2.2;
+      } else {
+        lockIndicatorMat.color.setHex(0xf87171);
+        doorPanelMat.emissive.setHex(0x000000);
+        doorPanelMat.emissiveIntensity = 0;
+        warmCenterLight.intensity = 1.5;
+      }
+    }
+
+    /**
+     * Floating HTML Labels for Stations
+     */
+    const labelElements = {};
+    function createFloatingLabels() {
+      STATIONS.forEach((st) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className =
+          'pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-extrabold shadow-lg backdrop-blur-md border transition flex items-center gap-1.5 whitespace-nowrap cursor-pointer';
+        btn.innerHTML = `<span>${st.badge}</span><span>${st.title}</span><span class="status-dot text-[10px]"></span>`;
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          soundFX.playClick();
+          focusAndOpenStation(st.id);
+        });
+        ui.labelsLayer.appendChild(btn);
+        labelElements[st.id] = btn;
+      });
+      refreshLabelsAppearance();
+    }
+
+    function refreshLabelsAppearance() {
+      STATIONS.forEach((st) => {
+        const el = labelElements[st.id];
+        if (!el) return;
+        const done = state.completedIds.has(st.id);
+        const dot = el.querySelector('.status-dot');
+        if (done) {
+          el.className =
+            'pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-extrabold shadow-lg backdrop-blur-md border border-emerald-400/50 bg-emerald-950/85 text-emerald-200 transition flex items-center gap-1.5 whitespace-nowrap cursor-pointer';
+          if (dot) dot.textContent = '✓';
+        } else {
+          el.className =
+            'pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-extrabold shadow-lg backdrop-blur-md border border-amber-400/50 bg-slate-900/85 hover:bg-amber-400 hover:text-slate-950 text-amber-200 transition flex items-center gap-1.5 whitespace-nowrap cursor-pointer';
+          if (dot) dot.textContent = '•';
+        }
+      });
+    }
+
+    function updateProjectedLabels() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const tempVec = new THREE.Vector3();
+
+      STATIONS.forEach((st) => {
+        const el = labelElements[st.id];
+        if (!el) return;
+        tempVec.set(st.position[0], st.position[1] + 0.72, st.position[2]);
+        tempVec.project(camera);
+
+        // Hide if behind camera
+        if (tempVec.z > 1) {
+          el.style.opacity = '0';
+          el.style.pointerEvents = 'none';
+          return;
+        }
+
+        const x = (tempVec.x * 0.5 + 0.5) * w;
+        const y = (-tempVec.y * 0.5 + 0.5) * h;
+
+        if (x < -80 || x > w + 80 || y < -50 || y > h + 50) {
+          el.style.opacity = '0';
+          el.style.pointerEvents = 'none';
+        } else {
+          el.style.opacity = '1';
+          el.style.pointerEvents = 'auto';
+          el.style.left = `${x}px`;
+          el.style.top = `${y}px`;
+        }
+      });
+    }
+
+    /**
+     * Camera Orbit, Drag & Keyboard Movement
+     */
+    const keysPressed = new Set();
+    let isDragging = false;
+    let dragMoved = false;
+    let lastPointerX = 0;
+    let lastPointerY = 0;
+
+    function isAnyModalOpen() {
+      return (
+        !ui.introOverlay.classList.contains('hidden') ||
+        !ui.quizModal.classList.contains('hidden') ||
+        !ui.stationsModal.classList.contains('hidden') ||
+        !ui.finaleModal.classList.contains('hidden')
+      );
+    }
+
+    function resetCameraView() {
+      cameraRig.targetPos.set(0, 2.35, 0.2);
+      cameraRig.targetYaw = 0;
+      cameraRig.targetPitch = -0.14;
+      showToast('המבט אופס למרכז החדר', '🎥');
+    }
+
+    function focusCameraOnStation(station) {
+      const [fx, fy, fz] = station.cameraFocus;
+      cameraRig.targetPos.set(fx, fy, fz);
+      const dx = station.position[0] - fx;
+      const dz = station.position[2] - fz;
+      // In Three.js lookAt(-sin(yaw)*cos(pitch), sin(pitch), -cos(yaw)*cos(pitch))
+      cameraRig.targetYaw = Math.atan2(-dx, -dz);
+      cameraRig.targetPitch = -0.1;
+    }
+
+    // Raycaster for clicking 3D objects
+    const raycaster = new THREE.Raycaster();
+    const pointerNDC = new THREE.Vector2();
+
+    function checkRayHit(clientX, clientY) {
+      const rect = ui.canvas.getBoundingClientRect();
+      pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointerNDC, camera);
+      const hits = raycaster.intersectObjects(interactiveMeshes, false);
+      if (hits.length > 0 && hits[0].object.userData.stationId) {
+        return hits[0].object.userData.stationId;
+      }
+      return null;
+    }
+
+    ui.canvas.addEventListener('pointerdown', (e) => {
+      if (isAnyModalOpen()) return;
+      soundFX.ensureContext();
+      isDragging = true;
+      dragMoved = false;
+      lastPointerX = e.clientX;
+      lastPointerY = e.clientY;
+      ui.canvas.classList.add('dragging');
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (isAnyModalOpen()) {
+        ui.canvas.classList.remove('hovering-object');
+        return;
+      }
+
+      if (isDragging) {
+        const dx = e.clientX - lastPointerX;
+        const dy = e.clientY - lastPointerY;
+        if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
+          dragMoved = true;
+        }
+        lastPointerX = e.clientX;
+        lastPointerY = e.clientY;
+        // Dragging right turns view naturally
+        cameraRig.targetYaw -= dx * 0.0055;
+        cameraRig.targetPitch = Math.max(
+          -0.65,
+          Math.min(0.55, cameraRig.targetPitch + dy * 0.0045)
+        );
+      } else {
+        const hoveredId = checkRayHit(e.clientX, e.clientY);
+        ui.canvas.classList.toggle('hovering-object', Boolean(hoveredId));
+      }
+    });
+
+    window.addEventListener('pointerup', (e) => {
+      if (!isDragging) return;
+      isDragging = false;
+      ui.canvas.classList.remove('dragging');
+      if (!dragMoved && !isAnyModalOpen()) {
+        const hitId = checkRayHit(e.clientX, e.clientY);
+        if (hitId) {
+          soundFX.playClick();
+          focusAndOpenStation(hitId);
+        }
+      }
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (isAnyModalOpen()) return;
+      const k = e.key.toLowerCase();
+      keysPressed.add(k);
+      if (e.key === 'r' || e.key === 'R') {
+        resetCameraView();
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      keysPressed.delete(e.key.toLowerCase());
+    });
+
+    function updateKeyboardMovement(dt) {
+      if (isAnyModalOpen()) return;
+      const speed = 4.4 * dt;
+      const forwardX = -Math.sin(cameraRig.targetYaw);
+      const forwardZ = -Math.cos(cameraRig.targetYaw);
+      const rightX = Math.cos(cameraRig.targetYaw);
+      const rightZ = -Math.sin(cameraRig.targetYaw);
+
+      let moveX = 0;
+      let moveZ = 0;
+
+      if (keysPressed.has('w') || keysPressed.has('arrowup')) {
+        moveX += forwardX;
+        moveZ += forwardZ;
+      }
+      if (keysPressed.has('s') || keysPressed.has('arrowdown')) {
+        moveX -= forwardX;
+        moveZ -= forwardZ;
+      }
+      if (keysPressed.has('a') || keysPressed.has('arrowleft')) {
+        moveX -= rightX;
+        moveZ -= rightZ;
+      }
+      if (keysPressed.has('d') || keysPressed.has('arrowright')) {
+        moveX += rightX;
+        moveZ += rightZ;
+      }
+
+      if (moveX !== 0 || moveZ !== 0) {
+        const len = Math.hypot(moveX, moveZ);
+        moveX = (moveX / len) * speed;
+        moveZ = (moveZ / len) * speed;
+        const limit = ROOM_HALF - 1.3;
+        cameraRig.targetPos.x = Math.max(-limit, Math.min(limit, cameraRig.targetPos.x + moveX));
+        cameraRig.targetPos.z = Math.max(-limit, Math.min(limit, cameraRig.targetPos.z + moveZ));
+      }
+    }
+
+    /**
+     * Quiz & Stations Modal Logic
+     */
+    function focusAndOpenStation(stationId) {
+      const station = STATIONS.find((s) => s.id === stationId);
+      if (!station) return;
+      focusCameraOnStation(station);
+      openQuizModal(station);
+    }
+
+    function openQuizModal(station) {
+      state.activeStationId = station.id;
+      state.answeredCurrentQuestion = false;
+      state.usedExtraHint = false;
+
+      const idx = STATIONS.findIndex((s) => s.id === station.id);
+      ui.quizBadge.textContent = station.badge;
+      ui.quizCategoryTag.textContent = station.category;
+      ui.quizStatusTag.textContent = `תחנה ${idx + 1} מתוך ${STATIONS.length}`;
+      ui.quizStationTitle.textContent = station.title;
+      ui.quizClueText.textContent = station.clue;
+      ui.quizQuestionText.textContent = station.question;
+
+      ui.quizFeedback.className = 'hidden rounded-2xl p-4 border text-xs sm:text-sm leading-relaxed';
+      ui.quizFeedback.innerHTML = '';
+      ui.quizNextBtn.classList.add('hidden');
+      ui.quizHintBtn.classList.remove('hidden');
+
+      ui.quizOptions.innerHTML = '';
+      station.options.forEach((optText, optIdx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className =
+          'w-full text-right px-4 py-3 rounded-2xl bg-slate-800/90 hover:bg-slate-700/90 active:scale-[0.99] border border-slate-700 hover:border-amber-400/50 text-xs sm:text-sm font-bold text-white transition flex items-center justify-between gap-3 cursor-pointer';
+        btn.innerHTML = `<span>${optText}</span><span class="text-amber-300/70 text-xs">בחירה</span>`;
+        btn.addEventListener('click', () => handleAnswerSelection(station, optIdx, btn));
+        ui.quizOptions.appendChild(btn);
+      });
+
+      ui.quizModal.classList.remove('hidden');
+      ui.quizModal.classList.add('flex');
+    }
+
+    function handleAnswerSelection(station, selectedIdx, clickedBtn) {
+      if (state.answeredCurrentQuestion) return;
+
+      const allOptionBtns = Array.from(ui.quizOptions.querySelectorAll('button'));
+      if (selectedIdx === station.correctIndex) {
+        state.answeredCurrentQuestion = true;
+        soundFX.playCorrect();
+
+        allOptionBtns.forEach((b, i) => {
+          b.disabled = true;
+          b.classList.remove('hover:bg-slate-700/90', 'hover:border-amber-400/50');
+          if (i === station.correctIndex) {
+            b.className =
+              'w-full text-right px-4 py-3 rounded-2xl bg-emerald-950/80 border-2 border-emerald-400 text-xs sm:text-sm font-extrabold text-emerald-200 flex items-center justify-between gap-3';
+            b.innerHTML = `<span>${station.options[i]}</span><span class="text-emerald-300">✓ נכון!</span>`;
+          } else {
+            b.classList.add('opacity-45');
+          }
+        });
+
+        const firstTimeSolving = !state.completedIds.has(station.id);
+        state.completedIds.add(station.id);
+        if (firstTimeSolving) {
+          const earned = state.usedExtraHint ? 75 : 100;
+          state.score += earned;
+        }
+
+        updateHUD();
+        syncRoomVisualProgress();
+        refreshLabelsAppearance();
+
+        ui.quizFeedback.className =
+          'rounded-2xl p-4 border border-emerald-400/40 bg-emerald-950/50 text-emerald-100 text-xs sm:text-sm leading-relaxed';
+        ui.quizFeedback.innerHTML = `<div class="font-black text-emerald-300 mb-1">🎉 תשובה נכונה!</div><div>${station.explanation}</div>`;
+        ui.quizHintBtn.classList.add('hidden');
+        ui.quizNextBtn.classList.remove('hidden');
+        ui.quizNextBtn.textContent =
+          state.completedIds.size === STATIONS.length ? 'סיום ופתיחת הדלת 🏆' : 'המשך בחדר ←';
+      } else {
+        soundFX.playWrong();
+        clickedBtn.disabled = true;
+        clickedBtn.className =
+          'w-full text-right px-4 py-3 rounded-2xl bg-rose-950/70 border border-rose-400/50 text-xs sm:text-sm font-bold text-rose-200 opacity-75 flex items-center justify-between gap-3';
+        clickedBtn.innerHTML = `<span>${station.options[selectedIdx]}</span><span class="text-rose-300">נסו שוב</span>`;
+
+        ui.quizFeedback.className =
+          'rounded-2xl p-4 border border-rose-400/35 bg-rose-950/40 text-rose-100 text-xs sm:text-sm leading-relaxed';
+        ui.quizFeedback.innerHTML = `<span class="font-extrabold text-rose-300">לא בדיוק —</span> נסו אפשרות נוספת או לחצו על <b>עוד רמז קטן</b>!`;
+      }
+    }
+
+    function closeQuizModal() {
+      ui.quizModal.classList.add('hidden');
+      ui.quizModal.classList.remove('flex');
+      state.activeStationId = null;
+    }
+
+    function openStationsModal() {
+      soundFX.playClick();
+      ui.stationsList.innerHTML = '';
+      STATIONS.forEach((st, idx) => {
+        const done = state.completedIds.has(st.id);
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = `w-full text-right p-3.5 rounded-2xl border transition flex items-center justify-between gap-3 cursor-pointer ${
+          done
+            ? 'bg-emerald-950/40 border-emerald-400/35 hover:bg-emerald-950/60'
+            : 'bg-slate-800/80 border-slate-700 hover:border-amber-400/45 hover:bg-slate-800'
+        }`;
+        row.innerHTML = `
+          <div class="flex items-center gap-3">
+            <span class="text-2xl">${st.badge}</span>
+            <div>
+              <div class="text-sm font-extrabold text-white">${idx + 1}. ${st.title}</div>
+              <div class="text-xs text-slate-300">${st.category}</div>
+            </div>
+          </div>
+          <span class="text-xs font-black px-3 py-1 rounded-full ${
+            done ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-400/15 text-amber-300'
+          }">${done ? 'הושלם ✓' : 'פתרו חידה ←'}</span>
+        `;
+        row.addEventListener('click', () => {
+          soundFX.playClick();
+          closeStationsModal();
+          focusAndOpenStation(st.id);
+        });
+        ui.stationsList.appendChild(row);
+      });
+      ui.stationsModal.classList.remove('hidden');
+      ui.stationsModal.classList.add('flex');
+    }
+
+    function closeStationsModal() {
+      ui.stationsModal.classList.add('hidden');
+      ui.stationsModal.classList.remove('flex');
+    }
+
+    function openFinaleModal() {
+      soundFX.playFanfare();
+      ui.finaleScore.textContent = String(state.score);
+      ui.finaleCompleted.textContent = `${state.completedIds.size} / ${STATIONS.length}`;
+      ui.finaleModal.classList.remove('hidden');
+      ui.finaleModal.classList.add('flex');
+    }
+
+    function closeFinaleModal() {
+      ui.finaleModal.classList.add('hidden');
+      ui.finaleModal.classList.remove('flex');
+    }
+
+    function resetGame() {
+      state.completedIds.clear();
+      state.score = 0;
+      state.roomCompleted = false;
+      state.stayAfterWin = false;
+      updateHUD();
+      syncRoomVisualProgress();
+      refreshLabelsAppearance();
+      resetCameraView();
+      closeFinaleModal();
+      showToast('החדר אופס בהצלחה — אפשר להתחיל מחדש!', '🔄');
+    }
+
+    /**
+     * Event Listeners for Buttons & Modals
+     */
+    document.getElementById('btn-start-game').addEventListener('click', () => {
+      soundFX.playCorrect();
+      ui.introOverlay.classList.add('hidden');
+      showToast('לחצו על תחנה מוארת או פתחו את "תחנות החדר"', '🕎');
+    });
+
+    document.getElementById('btn-stations-menu').addEventListener('click', openStationsModal);
+    document.getElementById('close-stations-modal').addEventListener('click', () => {
+      soundFX.playClick();
+      closeStationsModal();
+    });
+
+    document.getElementById('btn-reset-view').addEventListener('click', () => {
+      soundFX.playClick();
+      resetCameraView();
+    });
+
+    document.getElementById('btn-sound-toggle').addEventListener('click', () => {
+      const muted = soundFX.toggleMute();
+      ui.soundIcon.textContent = muted ? '🔇' : '🔊';
+      ui.soundLabel.textContent = muted ? 'צלילים כבויים' : 'צלילים פעילים';
+      showToast(muted ? 'הצלילים הושתקו' : 'הצלילים הופעלו', muted ? '🔇' : '🔊');
+    });
+
+    document.getElementById('close-quiz-modal').addEventListener('click', () => {
+      soundFX.playClick();
+      closeQuizModal();
+    });
+
+    document.getElementById('quiz-hint-btn').addEventListener('click', () => {
+      const station = STATIONS.find((s) => s.id === state.activeStationId);
+      if (!station) return;
+      soundFX.playClick();
+      state.usedExtraHint = true;
+      ui.quizFeedback.className =
+        'rounded-2xl p-4 border border-amber-400/40 bg-amber-950/35 text-amber-100 text-xs sm:text-sm leading-relaxed';
+      ui.quizFeedback.innerHTML = `<span class="font-extrabold text-amber-300">🔎 רמז נוסף:</span> ${station.extraHint}`;
+    });
+
+    document.getElementById('quiz-next-btn').addEventListener('click', () => {
+      soundFX.playClick();
+      const wasAllDone = state.completedIds.size === STATIONS.length;
+      closeQuizModal();
+      if (wasAllDone && !state.stayAfterWin) {
+        state.roomCompleted = true;
+        openFinaleModal();
+      } else {
+        // Move to next unsolved station if available
+        const nextUnsolved = STATIONS.find((s) => !state.completedIds.has(s.id));
+        if (nextUnsolved) {
+          focusCameraOnStation(nextUnsolved);
+          showToast(`המבט עבר אל: ${nextUnsolved.title}`, nextUnsolved.badge);
+        }
+      }
+    });
+
+    document.getElementById('btn-play-again').addEventListener('click', () => {
+      soundFX.playClick();
+      resetGame();
+    });
+
+    document.getElementById('btn-stay-in-room').addEventListener('click', () => {
+      soundFX.playClick();
+      state.stayAfterWin = true;
+      closeFinaleModal();
+      showToast('הדלת פתוחה והנרות דולקים — מוזמנים לטייל בחדר!', '🕯️');
+    });
+
+    // Resize handler
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    });
+
+    /**
+     * Main Animation Loop
+     */
+    const clock = new THREE.Clock();
+    const lookTarget = new THREE.Vector3();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.getElapsedTime();
+
+      updateKeyboardMovement(dt);
+
+      // Smoothly interpolate camera rig position & angles
+      cameraRig.currentPos.lerp(cameraRig.targetPos, Math.min(1, dt * 7));
+      cameraRig.yaw += (cameraRig.targetYaw - cameraRig.yaw) * Math.min(1, dt * 8);
+      cameraRig.pitch += (cameraRig.targetPitch - cameraRig.pitch) * Math.min(1, dt * 8);
+
+      camera.position.copy(cameraRig.currentPos);
+
+      const dirX = -Math.sin(cameraRig.yaw) * Math.cos(cameraRig.pitch);
+      const dirY = Math.sin(cameraRig.pitch);
+      const dirZ = -Math.cos(cameraRig.yaw) * Math.cos(cameraRig.pitch);
+
+      lookTarget.set(
+        camera.position.x + dirX,
+        camera.position.y + dirY,
+        camera.position.z + dirZ
+      );
+      camera.lookAt(lookTarget);
+
+      // Animate menorah flames
+      candleFlames.forEach(({ mesh, phase }) => {
+        if (mesh.visible) {
+          const flicker = 1 + Math.sin(elapsed * 12 + phase) * 0.16;
+          mesh.scale.set(1, flicker, 1);
+          mesh.rotation.z = Math.cos(elapsed * 9 + phase) * 0.08;
+        }
+      });
+
+      // Animate dreidel spin
+      if (dreidelSpinner) {
+        dreidelSpinner.rotation.y = elapsed * 2.4;
+        dreidelSpinner.position.y = 0.35 + Math.sin(elapsed * 3) * 0.03;
+      }
+
+      // Animate floating musical spheres
+      if (musicNoteGroup) {
+        musicNoteGroup.rotation.y = -elapsed * 1.4;
+        musicNoteGroup.position.y = 0.42 + Math.sin(elapsed * 2.5) * 0.04;
+      }
+
+      // Subtle twinkle on fairy bulbs
+      fairyBulbs.forEach(({ mesh, phase }) => {
+        const s = 0.85 + Math.sin(elapsed * 3 + phase) * 0.25;
+        mesh.scale.setScalar(s);
+      });
+
+      renderer.render(scene, camera);
+      updateProjectedLabels();
+    }
+
+    // Initialize HUD & start loop on load
+    updateHUD();
+    syncRoomVisualProgress();
+    createFloatingLabels();
+
+    window.addEventListener('load', () => {
+      animate();
+    });
+  </script>
+
+<script>(function(){var s=function(){if(window.__started)return;window.__started=1;window.__start&&window.__start()};if(document.readyState!=="loading")setTimeout(s,0);else document.addEventListener("DOMContentLoaded",s);window.addEventListener("load",s)})()</script>
+
+<a id="club-back" href="../index.html#products-shelf" style="position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:2147483647;background:#fff;color:#1d2433;border:2px solid #cfe0f0;border-radius:999px;padding:8px 18px;font:600 15px/1.2 Arial,sans-serif;text-decoration:none;direction:rtl;box-shadow:0 3px 0 #cfe0f0">→ חזרה לאתר החוג</a>
+<script>if (window.top !== window) document.getElementById("club-back").remove();</script>
+</body>
+</html>

@@ -1,0 +1,1774 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>חדר בריחה חנוכה - משפחת ורגון</title>
+    <!-- Tailwind CSS לעיצוב ממשק המשתמש -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js ליצירת העולם התלת-ממדי -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- גופן עברי חגיגי וברור -->
+    <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Rubik', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            background-color: #0b0f29;
+        }
+
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: grab;
+        }
+
+        canvas:active {
+            cursor: grabbing;
+        }
+
+        /* אנימציות לממשק המשתמש */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 15px rgba(251, 191, 36, 0.5); }
+            50% { box-shadow: 0 0 30px rgba(251, 191, 36, 0.9); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+
+        .animate-float {
+            animation: float 3s ease-in-out infinite;
+        }
+
+        .animate-glow {
+            animation: pulseGlow 2s infinite;
+        }
+
+        .animate-shake {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        /* עיצוב זכוכית חצי-שקופה יוקרתית */
+        .glass-panel {
+            background: rgba(15, 23, 55, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 2px solid rgba(251, 191, 36, 0.4);
+        }
+
+        .gold-gradient-text {
+            background: linear-gradient(to bottom, #fef08a, #f59e0b, #d97706);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+    </style>
+</head>
+<body class="text-white">
+
+    <!-- מיכל הקנבס התלת-ממדי -->
+    <div id="canvas-container"></div>
+
+    <!-- שכבת ממשק משתמש עליונה (HUD) -->
+    <div id="hud" class="fixed inset-0 pointer-events-none z-10 hidden flex-col justify-between p-3 sm:p-5">
+        
+        <!-- סרגל עליון: פרטי חדר והתקדמות -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <!-- כרטיס חדר נוכחי -->
+            <div class="glass-panel rounded-2xl px-4 py-2.5 shadow-xl pointer-events-auto flex items-center gap-3">
+                <div id="room-icon" class="text-2xl sm:text-3xl">🕎</div>
+                <div>
+                    <div class="text-xs text-amber-300 font-semibold" id="room-number-label">חדר 1 מתוך 3</div>
+                    <div class="text-sm sm:text-lg font-bold text-white" id="room-title-label">סלון החנוכייה המרכזי</div>
+                </div>
+            </div>
+
+            <!-- מד התקדמות חידות בחדר -->
+            <div class="glass-panel rounded-2xl px-4 py-2.5 shadow-xl pointer-events-auto flex items-center gap-3">
+                <span class="text-xs sm:text-sm font-semibold text-amber-200">נרות רמז:</span>
+                <div id="progress-candles" class="flex items-center gap-1.5">
+                    <!-- נרות יווצרו דינמית -->
+                </div>
+            </div>
+
+            <!-- מד שמן בפך (חיים/ניסיונות) וניקוד אתגר -->
+            <div class="glass-panel rounded-2xl px-4 py-2 shadow-xl pointer-events-auto flex items-center gap-3 border-amber-500/60">
+                <div class="flex items-center gap-1" title="טיפות שמן בפך - טעות מורידה טיפה!">
+                    <span class="text-xs text-amber-200 font-bold ml-1">שמן בפך:</span>
+                    <div id="oil-drops-container" class="flex items-center gap-0.5 text-base sm:text-lg">
+                        <!-- טיפות שמן יווצרו דינמית -->
+                    </div>
+                </div>
+                <div class="h-5 w-px bg-amber-400/30"></div>
+                <div class="text-xs sm:text-sm font-black text-yellow-300" id="score-display">
+                    🏆 1,000
+                </div>
+            </div>
+
+            <!-- כפתור סאונד ועזרה -->
+            <div class="flex items-center gap-2 pointer-events-auto">
+                <button id="btn-sound" onclick="toggleSound()" class="glass-panel rounded-full p-3 hover:bg-amber-500/20 transition active:scale-95" title="הפעל/השתק צלילים">
+                    <span id="sound-icon" class="text-xl">🔊</span>
+                </button>
+                <button onclick="showHintToast()" class="glass-panel rounded-full px-4 py-2.5 hover:bg-amber-500/20 transition active:scale-95 text-sm font-bold text-amber-300 flex items-center gap-1" title="בקשת רמז עקיף (-50 נק׳)">
+                    <span>💡</span>
+                    <span class="hidden sm:inline">רמז (-50)</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- הודעה צפה / באנר הנחיה -->
+        <div id="toast-banner" class="mx-auto glass-panel rounded-full px-6 py-2.5 text-center shadow-2xl border-amber-400 transition-all duration-300 transform translate-y-0 opacity-100 max-w-md">
+            <p id="toast-text" class="text-sm sm:text-base font-semibold text-amber-100">
+                סובבו את המבט בעזרת העכבר ולחצו על החפץ הזוהר בחדר! ✨
+            </p>
+        </div>
+
+        <!-- סרגל תחתון: כפתורי ניווט למצלמה וכפתור מעבר חדר -->
+        <div class="flex items-end justify-between gap-2">
+            <!-- כפתורי סיבוב מצלמה (נוח במיוחד למובייל/טאבלט) -->
+            <div class="glass-panel rounded-2xl p-1.5 flex items-center gap-1 pointer-events-auto">
+                <button onmousedown="startRotate(-1)" onmouseup="stopRotate()" ontouchstart="startRotate(-1)" ontouchend="stopRotate()" class="p-3 rounded-xl hover:bg-white/10 active:bg-amber-500/30 text-xl font-bold transition" title="סובב ימינה">
+                    ➡️
+                </button>
+                <button onclick="resetCameraView()" class="px-3 py-2 rounded-xl hover:bg-white/10 text-xs sm:text-sm font-semibold text-amber-200 transition" title="מרכז מבט">
+                    🎯 מרכז
+                </button>
+                <button onmousedown="startRotate(1)" onmouseup="stopRotate()" ontouchstart="startRotate(1)" ontouchend="stopRotate()" class="p-3 rounded-xl hover:bg-white/10 active:bg-amber-500/30 text-xl font-bold transition" title="סובב שמאלה">
+                    ⬅️
+                </button>
+            </div>
+
+            <!-- כפתור מעבר לחדר הבא (מופיע כשכל החידות בחדר נפתרו) -->
+            <button id="btn-next-room" onclick="advanceToNextRoom()" class="hidden pointer-events-auto bg-gradient-to-l from-amber-500 via-yellow-400 to-amber-500 text-slate-950 font-black text-base sm:text-xl px-6 py-3.5 rounded-2xl shadow-2xl animate-glow hover:scale-105 active:scale-95 transition cursor-pointer flex items-center gap-2">
+                <span id="next-room-btn-text">עבור לחדר הבא!</span>
+                <span>🚪✨</span>
+            </button>
+
+            <!-- תג משפחת ורגון -->
+            <div class="hidden md:flex glass-panel rounded-2xl px-4 py-2 items-center gap-2 text-xs text-blue-200">
+                <span>👨‍👩‍👧‍👦</span>
+                <span>צוות ורגון: ניר, יסכה, יצחק, אחווה וצופיה</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- חלונית חידה (Modal) -->
+    <div id="riddle-modal" class="fixed inset-0 z-30 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+        <div id="riddle-card" class="glass-panel rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border-2 border-amber-400 relative transform transition-all">
+            <!-- כפתור סגירה -->
+            <button onclick="closeRiddleModal()" class="absolute top-4 left-4 w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-lg font-bold transition">
+                ✕
+            </button>
+
+            <!-- כותרת החפץ והחידה -->
+            <div class="flex items-center gap-3 mb-4">
+                <div id="riddle-icon" class="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-400/50 flex items-center justify-center text-2xl sm:text-3xl">
+                    🕯️
+                </div>
+                <div>
+                    <div id="riddle-badge" class="text-xs font-bold text-amber-400 uppercase tracking-wider">חידה 1 מתוך 4</div>
+                    <h3 id="riddle-object-name" class="text-xl sm:text-2xl font-black text-white">חנוכיית הזהב</h3>
+                </div>
+            </div>
+
+            <!-- טקסט השאלה -->
+            <div class="bg-slate-900/80 rounded-2xl p-4 sm:p-5 mb-5 border border-indigo-500/40">
+                <div id="riddle-type-tag" class="inline-block text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 mb-2">
+                    אתגר חשיבה
+                </div>
+                <p id="riddle-question" class="text-base sm:text-lg leading-relaxed font-medium text-blue-50 whitespace-pre-line">
+                    כאן תופיע השאלה...
+                </p>
+            </div>
+
+            <!-- אפשרויות תשובה (לשאלות רב-ברירה) -->
+            <div id="riddle-options" class="grid grid-cols-1 gap-3 mb-4">
+                <!-- כפתורי תשובה יווצרו דינמית -->
+            </div>
+
+            <!-- אזור הזנת קוד/תשובה חופשית (לשאלות פיצוח קוד) -->
+            <div id="riddle-input-box" class="hidden mb-4">
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <input type="text" id="riddle-text-input" placeholder="הקלידו כאן את הקוד או המילה..." class="flex-1 bg-slate-950/90 border-2 border-amber-400/50 focus:border-amber-400 rounded-2xl px-4 py-3.5 text-lg font-bold text-white text-center outline-none transition" autocomplete="off" />
+                    <button onclick="submitTextAnswer()" class="bg-gradient-to-l from-amber-500 via-yellow-400 to-amber-500 text-slate-950 font-black px-6 py-3.5 rounded-2xl shadow-lg hover:scale-105 active:scale-95 transition cursor-pointer">
+                        פצח קוד 🔓
+                    </button>
+                </div>
+            </div>
+
+            <!-- אזור משוב -->
+            <div id="riddle-feedback" class="hidden rounded-xl p-3 text-center font-bold text-sm sm:text-base"></div>
+        </div>
+    </div>
+
+    <!-- חלונית התרעת אזילת שמן בפך -->
+    <div id="out-of-oil-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+        <div class="glass-panel rounded-3xl max-w-md w-full p-6 sm:p-8 text-center shadow-2xl border-2 border-rose-500">
+            <div class="text-5xl mb-3">🪔💨</div>
+            <h3 class="text-2xl sm:text-3xl font-black text-rose-400 mb-2">השמן בפך אזל!</h3>
+            <p class="text-blue-100 text-sm sm:text-base mb-6 leading-relaxed">
+                החידות של חדר הבריחה מאתגרות במיוחד! התייעצו יחד (ניר, יסכה, יצחק, אחווה וצופיה) ומלאו מחדש את פך השמן כדי להמשיך מאותה נקודה.
+            </p>
+            <button onclick="refillOilAndContinue()" class="w-full bg-gradient-to-l from-amber-500 via-yellow-400 to-amber-500 text-slate-950 font-black text-lg px-6 py-3.5 rounded-2xl shadow-xl hover:scale-105 transition cursor-pointer">
+                מלא פך שמן מחדש והמשך ✨
+            </button>
+        </div>
+    </div>
+
+    <!-- מסך ניצחון מפואר בסיום המשחק -->
+    <div id="victory-screen" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-md">
+        <div class="glass-panel rounded-3xl max-w-2xl w-full p-6 sm:p-10 text-center shadow-2xl border-2 border-amber-400 relative">
+            <div class="text-5xl sm:text-6xl mb-3 animate-float">🏆🕎🎆</div>
+            <h2 class="text-3xl sm:text-5xl font-black mb-3 gold-gradient-text">
+                כל הכבוד למשפחת ורגון!
+            </h2>
+            <p class="text-lg sm:text-xl text-amber-100 font-semibold mb-3">
+                פיצחתם את כל 12 חידות המומחים ומצאתם את כד השמן הזהוב!
+            </p>
+            <div id="final-score-badge" class="inline-block bg-amber-500/20 border border-amber-400 rounded-full px-6 py-2 text-xl font-black text-yellow-300 mb-4">
+                ניקוד סופי: 1,000 נקודות
+            </div>
+            <div class="bg-slate-900/70 rounded-2xl p-4 sm:p-5 mb-6 border border-amber-400/40 text-blue-100 text-sm sm:text-base leading-relaxed">
+                תעודת גאוני חנוכה מוענקת בזאת ל<strong>צופיה (9), אחווה (18), יצחק (21), אמא יסכה ואבא ניר</strong> על חשיבה חדה, שיתוף פעולה ורוח מכבים מנצחת. חג אורים שמח! ✨
+            </div>
+            <div class="flex flex-wrap justify-center gap-3">
+                <button onclick="closeVictoryToExplore()" class="bg-indigo-700 hover:bg-indigo-600 text-white font-bold px-6 py-3.5 rounded-2xl transition cursor-pointer">
+                    צפו בהיכל הזוהר 🏛️
+                </button>
+                <button onclick="restartGame()" class="bg-gradient-to-l from-amber-500 via-yellow-400 to-amber-500 text-slate-950 font-black px-8 py-3.5 rounded-2xl shadow-lg hover:scale-105 transition cursor-pointer">
+                    שחקו שוב 🔄
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- מסך פתיחה חגיגי -->
+    <div id="start-screen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md">
+        <div class="glass-panel rounded-3xl max-w-2xl w-full p-6 sm:p-10 text-center shadow-2xl border-2 border-amber-400">
+            <div class="text-5xl sm:text-6xl mb-3 animate-float">🕎✨🗝️</div>
+            <h1 class="text-3xl sm:text-5xl font-black mb-2 gold-gradient-text">
+                חדר בריחה תלת-ממדי לחנוכה
+            </h1>
+            <div class="inline-block bg-amber-500/20 border border-amber-400/60 rounded-full px-4 py-1 text-sm sm:text-base font-bold text-amber-300 mb-4">
+                מהדורת משפחת ורגון • רמת אתגר מאוזנת ✨
+            </div>
+            <p class="text-blue-100 text-sm sm:text-base mb-5 max-w-xl mx-auto leading-relaxed">
+                שלושה חדרים קסומים ננעלו בצפנים, חידות היגיון ורמזים המסתתרים בחדר התלת-ממדי עצמו. שתפו פעולה יחד ושמרו על 5 טיפות השמן שבפך!
+            </p>
+            <div class="flex flex-wrap justify-center gap-2 mb-6 text-xs sm:text-sm font-bold">
+                <span class="bg-sky-500/20 border border-sky-400/50 text-sky-200 px-3 py-1.5 rounded-xl">👨 אבא ניר</span>
+                <span class="bg-pink-500/20 border border-pink-400/50 text-pink-200 px-3 py-1.5 rounded-xl">👩 אמא יסכה</span>
+                <span class="bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 px-3 py-1.5 rounded-xl">🧑 יצחק (21)</span>
+                <span class="bg-purple-500/20 border border-purple-400/50 text-purple-200 px-3 py-1.5 rounded-xl">👩 אחווה (18)</span>
+                <span class="bg-amber-500/20 border border-amber-400/50 text-amber-200 px-3 py-1.5 rounded-xl">👧 צופיה (9)</span>
+            </div>
+            <button onclick="startGame()" class="bg-gradient-to-l from-amber-500 via-yellow-400 to-amber-500 text-slate-950 font-black text-lg sm:text-2xl px-10 py-4 rounded-2xl shadow-2xl animate-glow hover:scale-105 active:scale-95 transition cursor-pointer">
+                התחילו באתגר המשפחתי! 🚀
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * מאגר החידות והחדרים המותאם אישית למשפחת ורגון - רמת קושי מאוזנת (מאתגר אך הוגן וזורם!)
+         * שילוב של חידות היגיון, צפנים, חקירת החדר התלת-ממדי והקלדת קודים.
+         */
+        const ROOMS_DATA = [
+            {
+                id: 0,
+                numberText: "חדר 1 מתוך 3",
+                title: "סלון החנוכייה המרכזי",
+                icon: "🕎",
+                bgColor: 0x0f173a,
+                accentColor: 0xf59e0b,
+                riddles: [
+                    {
+                        objectId: "menorah",
+                        objectName: "חנוכיית הזהב המשפחתית",
+                        icon: "🕎",
+                        type: "input",
+                        typeLabel: "צופן משפחתי • הקלדת קוד 3 ספרות",
+                        locateHint: "התחילו בחנוכיית הזהב הגדולה שעל השולחן במרכז!",
+                        hint: "ספרו כמה נרות מדליקים בחנוכייה בערב האחרון (כולל השמש!), צרפו את הגיל של צופיה (9), ואת מספר האחים במשפחת ורגון.",
+                        question: "כדי לפתוח את המנעול הראשון של חנוכיית משפחת ורגון, הרכיבו את הקוד בן 3 הספרות:\n• ספרה ראשונה: כמה נרות מדליקים בחנוכייה בערב השמיני של חנוכה (כולל השמש)?\n• ספרה שנייה: גילה של צופיה היום.\n• ספרה שלישית: כמה ילדים/אחים יש במשפחת ורגון (יצחק, אחווה וצופיה)?",
+                        acceptedAnswers: ["993"],
+                        explanation: "פיצוח מעולה! בערב השמיני מדליקים 9 נרות (כולל השמש), צופיה בת 9, ויש 3 אחים במשפחת ורגון -> הקוד 993!"
+                    },
+                    {
+                        objectId: "sufganiyot",
+                        objectName: "צלחת הסופגניות החמות",
+                        icon: "🍩",
+                        type: "choice",
+                        typeLabel: "חידת סדר והיגיון משפחתית",
+                        locateHint: "המשיכו לצלחת הסופגניות שעל השולחן!",
+                        hint: "סדרו את 5 בני המשפחה משמאל לימין: 1-אחווה, 2-אבא ניר, 3-צופיה... מי נשאר למקומות 4 ו-5?",
+                        question: "5 סופגניות שונות הונחו בשורה משמאל לימין עבור: אבא ניר, אמא יסכה, יצחק, אחווה וצופיה.\n1. הסופגנייה של אחווה היא הראשונה משמאל (מקום 1).\n2. הסופגנייה של צופיה נמצאת בדיוק באמצע (מקום 3), מיד מימין לאבא ניר.\n3. הסופגנייה של יצחק היא האחרונה מימין (מקום 5).\nשל מי הסופגנייה שבמקום ה-4 משמאל?",
+                        options: ["אמא יסכה", "אבא ניר", "אחווה", "יצחק"],
+                        correctIndex: 0,
+                        explanation: "יפה מאוד! הסדר משמאל לימין הוא: 1-אחווה, 2-אבא ניר, 3-צופיה, 4-אמא יסכה, 5-יצחק!"
+                    },
+                    {
+                        objectId: "portrait",
+                        objectName: "תמונת משפחת ורגון המלכותית",
+                        icon: "🖼️",
+                        type: "choice",
+                        typeLabel: "חקירת התמונה + חישוב גילאים",
+                        locateHint: "סובבו את המבט שמאלה אל תמונת המשפחה שעל הקיר!",
+                        hint: "חברו את הגילאים של שלושת האחים: יצחק (21) + אחווה (18) + צופיה (9).",
+                        question: "הביטו בתמונה המשפחתית שעל הקיר השמאלי (מצד ימין לשמאל: צופיה בצהוב, אחווה בסגול, יצחק בירוק, אמא יסכה בוורוד ואבא ניר בתכלת).\nמהו סכום הגילאים המדויק של שלושת האחים יחד (יצחק בן 21, אחווה בת 18 וצופיה בת 9)?",
+                        options: ["45 שנים", "48 שנים", "51 שנים", "39 שנים"],
+                        correctIndex: 1,
+                        explanation: "בדיוק! 21 + 18 + 9 = 48 שנים!"
+                    },
+                    {
+                        objectId: "gelt",
+                        objectName: "תיבת דמי החנוכה של אבא ניר",
+                        icon: "🪙",
+                        type: "input",
+                        typeLabel: "חקירה פיזית בחדר • הקלדת מספר",
+                        locateHint: "בדקו את תיבת דמי החנוכה בצד ימין של החדר!",
+                        hint: "סובבו את המצלמה ימינה אל תיבת העץ וספרו את מטבעות הזהב שעל הרצפה שלידה (יש שם שתי ערימות קטנות). כעת הכפילו ב-8 ימי החנוכה!",
+                        question: "אבא ניר נעל את הדלת לחדר הבא בקוד סודי!\nסובבו את המבט ימינה אל תיבת האוצר וספרו כמה מטבעות זהב מונחים על הרצפה ליד התיבה.\nכעת הכפילו את מספר המטבעות שספרתם במספר ימי חג החנוכה (8). מהו המספר המתקבל?",
+                        acceptedAnswers: ["48"],
+                        explanation: "עיניים חדות! ליד התיבה מונחים 6 מטבעות זהב, ו-6 כפול 8 ימי חנוכה שווה 48!"
+                    }
+                ]
+            },
+            {
+                id: 1,
+                numberText: "חדר 2 מתוך 3",
+                title: "חדר הסביבונים והמסתורין",
+                icon: "🌀",
+                bgColor: 0x1a103c,
+                accentColor: 0x38bdf8,
+                riddles: [
+                    {
+                        objectId: "dreidel_giant",
+                        objectName: "הסביבון המרחף הענק",
+                        icon: "🌀",
+                        type: "choice",
+                        typeLabel: "חישוב משחק הסביבון",
+                        locateHint: "הסביבון המסתובב במרכז החדר מחזיק בצופן הראשון!",
+                        hint: "התחילו מ-10 מטבעות: ג (גדול) = לוקחים חצי, ה (הכל) = לוקחים את כל הקופה (נשאר 0), ואז 5 בני משפחה שמים 2 מטבעות כל אחד!",
+                        question: "משפחת ורגון משחקת בסביבון כשבקופה יש בהתחלה 10 מטבעות שוקולד:\n• צופיה מסובבת ויוצא לה 'ג' (גדול – לוקחת חצי מהקופה).\n• אחווה מסובבת ויוצא לה 'ה' (הכל – לוקחת את כל מה שנשאר בקופה!).\n• מיד לאחר מכן כל אחד מ-5 בני המשפחה שם 2 מטבעות חדשים בקופה.\nכמה מטבעות יש בקופה עכשיו?",
+                        options: ["5 מטבעות", "10 מטבעות", "15 מטבעות", "20 מטבעות"],
+                        correctIndex: 1,
+                        explanation: "מעקב מצוין! אחרי שאחווה לקחה את כל הקופה (נשארו 0), 5 בני המשפחה שמו 5 × 2 = 10 מטבעות!"
+                    },
+                    {
+                        objectId: "crystal_globe",
+                        objectName: "כדור הבדולח של אחווה",
+                        icon: "🔮",
+                        type: "input",
+                        typeLabel: "צופן אתב\"ש קצר • הקלדת מילה",
+                        locateHint: "כדור הבדולח על העמוד השמאלי מציג כתב סתרים!",
+                        hint: "בצופן אתב\"ש כל אות מתחלפת באות ההפוכה לה באלף-בית: נ <-> ט, ס <-> ח. החליפו את האותיות 'ט ס'!",
+                        question: "אחווה גילתה בכדור הבדולח מילה קצרה מוצפנת בצופן אתב\"ש (א=ת, ב=ש ... ח=ס, ט=נ):\nהמילה המוצפנת היא:  ט ס\nפענחו את המילה הקשורה לחנוכה והקלידו אותה (2 אותיות):",
+                        acceptedAnswers: ["נס"],
+                        explanation: "פיצוח מושלם! ט = נ, ס = ח -> המילה היא 'נס' (נס גדול היה פה)!"
+                    },
+                    {
+                        objectId: "magic_scroll",
+                        objectName: "מגילת הצופן של אמא יסכה",
+                        icon: "📜",
+                        type: "choice",
+                        typeLabel: "מורשת החשמונאים",
+                        locateHint: "מגילת הקלף בצד ימין נפתחה כעת!",
+                        hint: "הוא היה אביהם של יהודה המכבי ואחיו, והוא זה שהכריז במודיעין: 'מי לה׳ אלי!'",
+                        question: "אמא יסכה שואלת: מי היה הכהן הזקן מהעיר מודיעין שהחל את מרד החשמונאים נגד היוונים והכריז 'מי לה׳ אלי!'?",
+                        options: [
+                            "מתתיהו הכהן",
+                            "יוחנן כהן גדול",
+                            "אנטיוכוס",
+                            "שמעון הצדיק"
+                        ],
+                        correctIndex: 0,
+                        explanation: "נכון מאוד! מתתיהו הכהן ממודיעין הנהיג את תחילת המרד יחד עם חמשת בניו!"
+                    },
+                    {
+                        objectId: "music_harp",
+                        objectName: "נבל הניגונים המוזהב",
+                        icon: "🎶",
+                        type: "input",
+                        typeLabel: "גימטריה ומיתרים • הקלדת מספר",
+                        locateHint: "נבל הזהב שליד הדלת מזמין אתכם לפצח את צופן המיתרים!",
+                        hint: "הגימטריה של המילה 'נר' היא: נ (50) + ר (200) = 250. כעת ספרו כמה מיתרים זוהרים יש על הנבל התלת-ממדי והוסיפו ל-250!",
+                        question: "חשבו את הגימטריה של המילה 'נר' (נ=50, ר=200), והוסיפו לה את מספר המיתרים הזוהרים שאתם רואים על הנבל התלת-ממדי שלפניכם.\nמהו המספר הפותח את שער ההיכל?",
+                        acceptedAnswers: ["256"],
+                        explanation: "גאונות! הגימטריה של 'נר' היא 250, ועל הנבל יש 6 מיתרים זוהרים -> 250 + 6 = 256!"
+                    }
+                ]
+            },
+            {
+                id: 2,
+                numberText: "חדר 3 מתוך 3",
+                title: "היכל כד השמן הזהוב",
+                icon: "🏺",
+                bgColor: 0x24142c,
+                accentColor: 0xfacc15,
+                riddles: [
+                    {
+                        objectId: "oil_jug",
+                        objectName: "כד השמן העתיק והזוהר",
+                        icon: "🏺",
+                        type: "choice",
+                        typeLabel: "חידת היגיון מתמטית",
+                        locateHint: "כד השמן הענק שבמרכז ההיכל מציב אתגר לא פשוט!",
+                        hint: "אם הכמות מוכפלת בכל יום, אז יום אחד לפני היום השמיני (כלומר ביום ה-7) הכד היה מלא בדיוק בחצי!",
+                        question: "חידת פך השמן של אבא ניר ואמא יסכה: נניח שפך שמן קסום מכפיל את כמות השמן שבו בכל יום שעובר. אם ביום ה-8 של חנוכה הפך מלא לגמרי (100%), באיזה יום של חנוכה הפך היה מלא בדיוק בחצי (50%)?",
+                        options: ["ביום ה-4", "ביום ה-7", "ביום ה-6", "ביום ה-5"],
+                        correctIndex: 1,
+                        explanation: "כל הכבוד! מכיוון שהשמן מוכפל בכל יום, ביום ה-7 הפך היה מלא בדיוק בחצי!"
+                    },
+                    {
+                        objectId: "yitzhak_shield",
+                        objectName: "מגן החשמונאים של יצחק",
+                        icon: "🛡️",
+                        type: "input",
+                        typeLabel: "חידת גילאים • הקלדת מספר",
+                        locateHint: "מגן הזהב והתכלת של יצחק מנצנץ בצד שמאל!",
+                        hint: "נסו להוסיף 3 שנים לשניהם: יצחק יהיה בן 21+3=24, וצופיה תהיה בת 9+3=12. האם 24 זה פי 2 מ-12?",
+                        question: "חידת האסטרטגיה של יצחק (בן 21) וצופיה (בת 9):\nהיום יצחק בן 21 וצופיה בת 9. בעוד כמה שנים בדיוק יהיה גילו של יצחק גדול פי 2 מגילה של צופיה?",
+                        acceptedAnswers: ["3"],
+                        explanation: "חישוב מושלם! בעוד 3 שנים יצחק יהיה בן 24 וצופיה תהיה בת 12 – ו-24 הוא בדיוק פי 2 מ-12!"
+                    },
+                    {
+                        objectId: "torch_right",
+                        objectName: "לפיד החוכמה של אחווה וצופיה",
+                        icon: "✨",
+                        type: "choice",
+                        typeLabel: "חקירה בהיכל התלת-ממדי",
+                        locateHint: "לפיד האש הימני דורש שתסרקו את ההיכל במבט!",
+                        hint: "סובבו את המצלמה ימינה ושמאלה וספרו את עמודי הזהב העגולים הניצבים לאורך קירות ההיכל (2 מאחור ו-2 בצדדים).",
+                        question: "אחווה וצופיה בודקות את מבנה ההיכל התלת-ממדי שבו אתם נמצאים! סובבו את המבט וספרו: כמה עמודי זהב גבוהים ניצבים לאורך קירות ההיכל?",
+                        options: [
+                            "2 עמודי זהב",
+                            "4 עמודי זהב",
+                            "6 עמודי זהב",
+                            "8 עמודי זהב"
+                        ],
+                        correctIndex: 1,
+                        explanation: "ראייה מצוינת! לאורך קירות ההיכל ניצבים בדיוק 4 עמודי זהב!"
+                    },
+                    {
+                        objectId: "victory_crown",
+                        objectName: "כתר הניצחון של משפחת ורגון",
+                        icon: "👑",
+                        type: "input",
+                        typeLabel: "צופן הגמר המשפחתי • הקלדת קוד 4 ספרות",
+                        locateHint: "כתר הניצחון המרחף מעל השער הוא המבחן האחרון!",
+                        hint: "כתבו ברצף את 4 המספרים: גיל צופיה (9), מספר ימי חנוכה (8), מספר הילדים במשפחה (3), ומספר ההורים במשפחה (2).",
+                        question: "המבחן הסופי לפתיחת שער הזהב של משפחת ורגון!\nהרכיבו את קוד הגמר בן 4 הספרות:\n1. גילה של צופיה.\n2. מספר ימי חג החנוכה.\n3. מספר הילדים במשפחת ורגון (יצחק, אחווה וצופיה).\n4. מספר ההורים במשפחת ורגון (אבא ניר ואמא יסכה).\nהקלידו את הקוד בן 4 הספרות:",
+                        acceptedAnswers: ["9832"],
+                        explanation: "ניצחון אגדי! 9 (צופיה) - 8 (ימי חנוכה) - 3 (ילדים) - 2 (הורים) = 9832! כל הכבוד למשפחת ורגון!"
+                    }
+                ]
+            }
+        ];
+
+        /**
+         * משתני מצב המשחק
+         */
+        let currentRoomIndex = 0;
+        let currentRiddleIndex = 0;
+        let roomCompleted = false;
+        let gameStarted = false;
+        let activeModalRiddle = null;
+        let oilDrops = 5;          // מד שמן בפך (5 טיפות שמן)
+        let challengeScore = 1000; // ניקוד אתגר משפחתי
+
+        // מערכת סאונד Web Audio API מובנית
+        let audioCtx = null;
+        let soundEnabled = true;
+
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) {
+                    audioCtx = new AudioContextClass();
+                }
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('sound-icon').textContent = soundEnabled ? '🔊' : '🔇';
+        }
+
+        function playTone(freq, duration, type = 'sine', delay = 0, vol = 0.12) {
+            if (!soundEnabled) return;
+            initAudio();
+            if (!audioCtx) return;
+
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+
+            gain.gain.setValueAtTime(vol, audioCtx.currentTime + delay);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(audioCtx.currentTime + delay);
+            osc.stop(audioCtx.currentTime + delay + duration);
+        }
+
+        function playClickSound() {
+            playTone(620, 0.08, 'triangle', 0, 0.1);
+        }
+
+        function playSuccessSound() {
+            playTone(523.25, 0.14, 'triangle', 0, 0.15);
+            playTone(659.25, 0.14, 'triangle', 0.1, 0.15);
+            playTone(783.99, 0.25, 'triangle', 0.2, 0.18);
+        }
+
+        function playErrorSound() {
+            playTone(220, 0.18, 'sawtooth', 0, 0.12);
+            playTone(185, 0.25, 'sawtooth', 0.12, 0.12);
+        }
+
+        function playDoorOpenSound() {
+            playTone(330, 0.2, 'sine', 0, 0.14);
+            playTone(440, 0.25, 'sine', 0.15, 0.14);
+            playTone(554.37, 0.35, 'sine', 0.3, 0.15);
+            playTone(659.25, 0.5, 'sine', 0.45, 0.16);
+        }
+
+        function playHanukkahMelody() {
+            // פתיחת "מעוז צור"
+            const notes = [
+                [349.23, 0.25, 0.0],  // פה
+                [261.63, 0.25, 0.28], // דו
+                [349.23, 0.25, 0.56], // פה
+                [440.00, 0.25, 0.84], // לה
+                [392.00, 0.25, 1.12], // סול
+                [349.23, 0.25, 1.40], // פה
+                [392.00, 0.45, 1.68]  // סול
+            ];
+            notes.forEach(([f, d, t]) => playTone(f, d, 'triangle', t, 0.13));
+        }
+
+        // משתני Three.js
+        let scene, camera, renderer;
+        let roomGroup, particlesGroup, fireworksGroup;
+        let interactiveObjects = []; // מערך של אובייקטים שניתן ללחוץ עליהם
+        let animatedObjects = [];    // מערך של אלמנטים מונפשים (להבות, סביבונים, הילות)
+        let doorMeshes = { left: null, right: null };
+        let doorOpenProgress = 0;
+        let isDoorOpening = false;
+
+        // בקרת מצלמה
+        let cameraYaw = 0;
+        let targetCameraYaw = 0;
+        let isDragging = false;
+        let previousMouseX = 0;
+        let dragMoved = false;
+        let rotateInterval = null;
+
+        // Raycaster לבחירת חפצים בתלת-ממד
+        const raycaster = new THREE.Raycaster();
+        const pointer = new THREE.Vector2();
+
+        /**
+         * אתחול הסצנה התלת-ממדית
+         */
+        function initThreeJS() {
+            const container = document.getElementById('canvas-container');
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x0f173a);
+            scene.fog = new THREE.FogExp2(0x0f173a, 0.025);
+
+            camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 100);
+            camera.position.set(0, 2.3, 6.2);
+            camera.lookAt(0, 1.8, 0);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.appendChild(renderer.domElement);
+
+            roomGroup = new THREE.Group();
+            scene.add(roomGroup);
+
+            particlesGroup = new THREE.Group();
+            scene.add(particlesGroup);
+
+            fireworksGroup = new THREE.Group();
+            scene.add(fireworksGroup);
+
+            // בניית החדר הראשון ברקע כבר במסך הפתיחה
+            buildRoom(0);
+
+            // מאזיני אירועים
+            window.addEventListener('resize', onWindowResize);
+            setupPointerEvents(renderer.domElement);
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        /**
+         * ניהול מגע ועכבר לסיבוב המצלמה ולחיצה על חפצים
+         */
+        function setupPointerEvents(domElement) {
+            domElement.addEventListener('pointerdown', (e) => {
+                if (!gameStarted) return;
+                isDragging = true;
+                dragMoved = false;
+                previousMouseX = e.clientX;
+            });
+
+            window.addEventListener('pointermove', (e) => {
+                if (isDragging && gameStarted) {
+                    const deltaX = e.clientX - previousMouseX;
+                    if (Math.abs(deltaX) > 4) dragMoved = true;
+                    targetCameraYaw -= deltaX * 0.005;
+                    // הגבלת זווית הסיבוב כדי להישאר ממוקדים בחדר
+                    targetCameraYaw = Math.max(-0.85, Math.min(0.85, targetCameraYaw));
+                    previousMouseX = e.clientX;
+                }
+
+                // שינוי סמן עכבר כשמרחפים מעל חפץ לחיץ
+                if (gameStarted && !isDragging) {
+                    updatePointerCoords(e);
+                    raycaster.setFromCamera(pointer, camera);
+                    const intersects = raycaster.intersectObjects(interactiveObjects, true);
+                    const activeHit = intersects.find(hit => findInteractiveRoot(hit.object)?.userData?.isActive);
+                    domElement.style.cursor = activeHit ? 'pointer' : 'grab';
+                }
+            });
+
+            window.addEventListener('pointerup', (e) => {
+                if (!isDragging) return;
+                isDragging = false;
+                if (!dragMoved && gameStarted) {
+                    handleSceneClick(e);
+                }
+            });
+        }
+
+        function updatePointerCoords(e) {
+            const rect = renderer.domElement.getBoundingClientRect();
+            pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        }
+
+        function findInteractiveRoot(obj) {
+            let curr = obj;
+            while (curr) {
+                if (curr.userData && curr.userData.riddleIndex !== undefined) {
+                    return curr;
+                }
+                curr = curr.parent;
+            }
+            return null;
+        }
+
+        function handleSceneClick(e) {
+            // אם חלונית חידה פתוחה, לא ללחוץ על הסצנה
+            if (!document.getElementById('riddle-modal').classList.contains('hidden')) return;
+
+            updatePointerCoords(e);
+            raycaster.setFromCamera(pointer, camera);
+            const intersects = raycaster.intersectObjects(interactiveObjects, true);
+
+            if (intersects.length > 0) {
+                const root = findInteractiveRoot(intersects[0].object);
+                if (root) {
+                    const rIdx = root.userData.riddleIndex;
+                    if (root.userData.isActive) {
+                        playClickSound();
+                        openRiddleModal(rIdx);
+                    } else if (root.userData.isSolved) {
+                        showBanner("כבר פתרתם את החידה הזו! חפשו את החפץ הזוהר הבא ✨");
+                    } else {
+                        playErrorSound();
+                        showBanner("החפץ הזה עדיין נעול! פתרו קודם את החפץ הזוהר בחדר 🔒");
+                    }
+                }
+            }
+        }
+
+        // פונקציות עזר לסיבוב מצלמה מכפתורי המסך
+        function startRotate(dir) {
+            stopRotate();
+            rotateInterval = setInterval(() => {
+                targetCameraYaw += dir * 0.035;
+                targetCameraYaw = Math.max(-0.85, Math.min(0.85, targetCameraYaw));
+            }, 16);
+        }
+
+        function stopRotate() {
+            if (rotateInterval) {
+                clearInterval(rotateInterval);
+                rotateInterval = null;
+            }
+        }
+
+        function resetCameraView() {
+            playClickSound();
+            targetCameraYaw = 0;
+        }
+
+        /**
+         * בניית העולם התלת-ממדי לכל אחד מ-3 החדרים
+         */
+        function buildRoom(roomIdx) {
+            // ניקוי החדר הקודם
+            while (roomGroup.children.length > 0) {
+                roomGroup.remove(roomGroup.children[0]);
+            }
+            interactiveObjects = [];
+            animatedObjects = [];
+            doorMeshes = { left: null, right: null };
+            doorOpenProgress = 0;
+            isDoorOpening = false;
+            targetCameraYaw = 0;
+
+            const roomData = ROOMS_DATA[roomIdx];
+            scene.background = new THREE.Color(roomData.bgColor);
+            scene.fog = new THREE.FogExp2(roomData.bgColor, 0.022);
+
+            // תאורה בסיסית חמה
+            const ambientLight = new THREE.AmbientLight(0xdbeafe, 0.55);
+            roomGroup.add(ambientLight);
+
+            const mainSpot = new THREE.PointLight(0xfbbf24, 1.5, 22);
+            mainSpot.position.set(0, 5.5, 2);
+            mainSpot.castShadow = true;
+            roomGroup.add(mainSpot);
+
+            const accentLight = new THREE.PointLight(roomData.accentColor, 1.1, 18);
+            accentLight.position.set(-4, 3.5, 3);
+            roomGroup.add(accentLight);
+
+            const accentLight2 = new THREE.PointLight(0x60a5fa, 0.9, 18);
+            accentLight2.position.set(4, 3.5, 3);
+            roomGroup.add(accentLight2);
+
+            // מבנה החדר: רצפה, קירות, תקרה ודלת יציאה
+            createRoomArchitecture(roomIdx);
+
+            // תכולה ייחודית לכל חדר
+            if (roomIdx === 0) {
+                buildRoom1Content();
+            } else if (roomIdx === 1) {
+                buildRoom2Content();
+            } else {
+                buildRoom3Content();
+            }
+
+            // עדכון מצב הנעילה/פתיחה של החפצים בחדר
+            updateInteractiveStates();
+        }
+
+        function createRoomArchitecture(roomIdx) {
+            // רצפה מעוצבת
+            const floorGeo = new THREE.PlaneGeometry(16, 16);
+            const floorMat = new THREE.MeshStandardMaterial({
+                color: roomIdx === 0 ? 0x1e293b : (roomIdx === 1 ? 0x1e1b4b : 0x2e1065),
+                roughness: 0.4,
+                metalness: 0.2
+            });
+            const floor = new THREE.Mesh(floorGeo, floorMat);
+            floor.rotation.x = -Math.PI / 2;
+            floor.receiveShadow = true;
+            roomGroup.add(floor);
+
+            // שטיח חגיגי במרכז החדר
+            const rugGeo = new THREE.CircleGeometry(3.6, 32);
+            const rugMat = new THREE.MeshStandardMaterial({
+                color: roomIdx === 2 ? 0x991b1b : 0x1d4ed8,
+                roughness: 0.8
+            });
+            const rug = new THREE.Mesh(rugGeo, rugMat);
+            rug.rotation.x = -Math.PI / 2;
+            rug.position.y = 0.01;
+            roomGroup.add(rug);
+
+            // טבעת זהב סביב השטיח
+            const ringGeo = new THREE.RingGeometry(3.45, 3.65, 32);
+            const ringMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide });
+            const ring = new THREE.Mesh(ringGeo, ringMat);
+            ring.rotation.x = -Math.PI / 2;
+            ring.position.y = 0.015;
+            roomGroup.add(ring);
+
+            // קירות
+            const wallMat = new THREE.MeshStandardMaterial({
+                color: roomIdx === 0 ? 0x172554 : (roomIdx === 1 ? 0x2e1065 : 0x3b0764),
+                roughness: 0.6
+            });
+
+            // קיר אחורי
+            const backWall = new THREE.Mesh(new THREE.BoxGeometry(16, 7, 0.4), wallMat);
+            backWall.position.set(0, 3.5, -5.5);
+            backWall.receiveShadow = true;
+            roomGroup.add(backWall);
+
+            // קיר שמאלי
+            const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.4, 7, 16), wallMat);
+            leftWall.position.set(-7.5, 3.5, 0);
+            leftWall.receiveShadow = true;
+            roomGroup.add(leftWall);
+
+            // קיר ימני
+            const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.4, 7, 16), wallMat);
+            rightWall.position.set(7.5, 3.5, 0);
+            rightWall.receiveShadow = true;
+            roomGroup.add(rightWall);
+
+            // עמודי עיטור מוזהבים בפינות
+            const pillarGeo = new THREE.CylinderGeometry(0.28, 0.32, 7, 16);
+            const goldMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.7, roughness: 0.25 });
+            [[-7.1, -5.1], [7.1, -5.1], [-7.1, 2], [7.1, 2]].forEach(([px, pz]) => {
+                const pillar = new THREE.Mesh(pillarGeo, goldMat);
+                pillar.position.set(px, 3.5, pz);
+                roomGroup.add(pillar);
+            });
+
+            // שער / דלת היציאה בקיר האחורי
+            const frameMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.8, roughness: 0.2 });
+            const doorFrameTop = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.3, 0.6), frameMat);
+            doorFrameTop.position.set(0, 4.1, -5.25);
+            roomGroup.add(doorFrameTop);
+
+            [-1.3, 1.3].forEach(dx => {
+                const sidePost = new THREE.Mesh(new THREE.BoxGeometry(0.25, 4.1, 0.6), frameMat);
+                sidePost.position.set(dx, 2.05, -5.25);
+                roomGroup.add(sidePost);
+            });
+
+            // זוהר מאחורי הדלת (מתגלה כשהדלת נפתחת)
+            const portalGlow = new THREE.Mesh(
+                new THREE.PlaneGeometry(2.3, 3.9),
+                new THREE.MeshBasicMaterial({ color: 0xfef08a })
+            );
+            portalGlow.position.set(0, 2.0, -5.28);
+            roomGroup.add(portalGlow);
+
+            // כנפי הדלת הנפתחות
+            const doorLeafMat = new THREE.MeshStandardMaterial({
+                color: roomIdx === 2 ? 0xd97706 : 0x1e3a8a,
+                metalness: 0.5,
+                roughness: 0.3
+            });
+
+            const leftDoor = new THREE.Mesh(new THREE.BoxGeometry(1.15, 3.9, 0.15), doorLeafMat);
+            leftDoor.position.set(-0.58, 2.0, -5.2);
+            roomGroup.add(leftDoor);
+
+            const rightDoor = new THREE.Mesh(new THREE.BoxGeometry(1.15, 3.9, 0.15), doorLeafMat);
+            rightDoor.position.set(0.58, 2.0, -5.2);
+            roomGroup.add(rightDoor);
+
+            doorMeshes.left = leftDoor;
+            doorMeshes.right = rightDoor;
+        }
+
+        /**
+         * יצירת סמן מרחף והילה זוהרת לכל חפץ חידה
+         */
+        function registerInteractiveObject(group, riddleIndex, indicatorHeight = 1.6) {
+            group.userData.riddleIndex = riddleIndex;
+            group.userData.isActive = false;
+            group.userData.isSolved = false;
+
+            // יהלום / חץ מרחף מעל החפץ
+            const markerGeo = new THREE.OctahedronGeometry(0.22, 0);
+            const markerMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
+            const marker = new THREE.Mesh(markerGeo, markerMat);
+            marker.position.set(0, indicatorHeight, 0);
+            group.add(marker);
+
+            // טבעת הילה על הבסיס
+            const haloGeo = new THREE.RingGeometry(0.45, 0.65, 24);
+            const haloMat = new THREE.MeshBasicMaterial({
+                color: 0xfbbf24,
+                side: THREE.DoubleSide,
+                transparent: true,
+                opacity: 0.8
+            });
+            const halo = new THREE.Mesh(haloGeo, haloMat);
+            halo.rotation.x = -Math.PI / 2;
+            halo.position.y = 0.05;
+            group.add(halo);
+
+            group.userData.marker = marker;
+            group.userData.halo = halo;
+
+            roomGroup.add(group);
+            interactiveObjects.push(group);
+            animatedObjects.push({ type: 'marker', mesh: marker, baseY: indicatorHeight, phase: riddleIndex * 1.5 });
+            animatedObjects.push({ type: 'halo', mesh: halo, phase: riddleIndex });
+        }
+
+        /**
+         * חדר 1: סלון החנוכייה המרכזי
+         */
+        function buildRoom1Content() {
+            const goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.85, roughness: 0.2 });
+            const woodMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.6 });
+
+            // שולחן חגיגי במרכז
+            const tableTop = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.2, 2.0), woodMat);
+            tableTop.position.set(0, 1.1, -1.2);
+            tableTop.castShadow = true;
+            tableTop.receiveShadow = true;
+            roomGroup.add(tableTop);
+
+            [[-1.8, -2.0], [1.8, -2.0], [-1.8, -0.4], [1.8, -0.4]].forEach(([lx, lz]) => {
+                const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 1.1), woodMat);
+                leg.position.set(lx, 0.55, lz);
+                roomGroup.add(leg);
+            });
+
+            // --- חפץ 0: חנוכיית הזהב הענקית במרכז השולחן ---
+            const menorahGroup = new THREE.Group();
+            menorahGroup.position.set(0, 1.2, -1.2);
+
+            // בסיס וקנה מרכזי
+            const mBase = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.6, 0.15, 16), goldMat);
+            mBase.position.y = 0.075;
+            menorahGroup.add(mBase);
+
+            const mStem = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 1.2, 12), goldMat);
+            mStem.position.y = 0.65;
+            menorahGroup.add(mStem);
+
+            // קני החנוכייה ו-9 נרות דולקים
+            const candlePositions = [-1.0, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1.0];
+            candlePositions.forEach((cx, idx) => {
+                const isShamash = idx === 4;
+                const branchY = isShamash ? 1.25 : 0.95;
+
+                // זרוע אופקית
+                if (!isShamash) {
+                    const arm = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(cx), 0.06, 0.06), goldMat);
+                    arm.position.set(cx / 2, 0.75, 0);
+                    menorahGroup.add(arm);
+
+                    const upright = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.25), goldMat);
+                    upright.position.set(cx, 0.85, 0);
+                    menorahGroup.add(upright);
+                }
+
+                // נר צבעוני
+                const candleMat = new THREE.MeshStandardMaterial({ color: isShamash ? 0xef4444 : 0x3b82f6 });
+                const candle = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.35, 10), candleMat);
+                candle.position.set(cx, branchY + 0.17, 0);
+                menorahGroup.add(candle);
+
+                // להבה מונפשת
+                const flameMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+                const flame = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.18, 8), flameMat);
+                flame.position.set(cx, branchY + 0.44, 0);
+                menorahGroup.add(flame);
+                animatedObjects.push({ type: 'flame', mesh: flame, baseY: branchY + 0.44, phase: idx * 0.7 });
+            });
+
+            registerInteractiveObject(menorahGroup, 0, 2.0);
+
+            // --- חפץ 1: צלחת הסופגניות על השולחן ---
+            const plateGroup = new THREE.Group();
+            plateGroup.position.set(1.4, 1.2, -0.9);
+
+            const plate = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.5, 0.4, 0.06, 20),
+                new THREE.MeshStandardMaterial({ color: 0xf8fafc })
+            );
+            plateGroup.add(plate);
+
+            const donutMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.5 });
+            const jamMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+            [[-0.18, 0.1], [0.18, 0.1], [0, -0.16], [0, 0.22]].forEach(([dx, dz], i) => {
+                const donut = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 10), donutMat);
+                donut.scale.set(1, 0.65, 1);
+                donut.position.set(dx, i === 3 ? 0.24 : 0.11, dz);
+                plateGroup.add(donut);
+
+                const jam = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), jamMat);
+                jam.position.set(dx, i === 3 ? 0.34 : 0.21, dz);
+                plateGroup.add(jam);
+            });
+
+            registerInteractiveObject(plateGroup, 1, 0.9);
+
+            // --- חפץ 2: תמונת משפחת ורגון על הקיר השמאלי ---
+            const portraitGroup = new THREE.Group();
+            portraitGroup.position.set(-4.5, 2.3, -4.8);
+            portraitGroup.rotation.y = 0.25;
+
+            const frame = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.6, 0.15), goldMat);
+            portraitGroup.add(frame);
+
+            const canvasPlane = new THREE.Mesh(
+                new THREE.PlaneGeometry(1.9, 1.3),
+                new THREE.MeshStandardMaterial({ color: 0x1e40af })
+            );
+            canvasPlane.position.z = 0.08;
+            portraitGroup.add(canvasPlane);
+
+            // 5 דמויות סמליות של משפחת ורגון בתוך התמונה (ניר, יסכה, יצחק, אחווה, צופיה)
+            const memberColors = [0x38bdf8, 0xf472b6, 0x34d399, 0xa78bfa, 0xfbbf24];
+            const memberHeights = [0.65, 0.6, 0.64, 0.55, 0.38];
+            [-0.68, -0.34, 0, 0.34, 0.68].forEach((mx, i) => {
+                const body = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.085, 0.11, memberHeights[i], 10),
+                    new THREE.MeshBasicMaterial({ color: memberColors[i] })
+                );
+                body.position.set(mx, -0.45 + memberHeights[i] / 2, 0.12);
+                portraitGroup.add(body);
+
+                const head = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.095, 10, 10),
+                    new THREE.MeshBasicMaterial({ color: 0xfde68a })
+                );
+                head.position.set(mx, -0.45 + memberHeights[i] + 0.11, 0.12);
+                portraitGroup.add(head);
+            });
+
+            registerInteractiveObject(portraitGroup, 2, 1.3);
+
+            // --- חפץ 3: תיבת דמי החנוכה ומטבעות הזהב ---
+            const geltGroup = new THREE.Group();
+            geltGroup.position.set(3.2, 0, -1.8);
+
+            const chest = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.7, 0.8), woodMat);
+            chest.position.y = 0.35;
+            geltGroup.add(chest);
+
+            const chestLid = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 1.1, 12, 1, false, 0, Math.PI), goldMat);
+            chestLid.rotation.z = Math.PI / 2;
+            chestLid.position.y = 0.7;
+            geltGroup.add(chestLid);
+
+            // ערימת מטבעות זהב ליד התיבה
+            for (let i = 0; i < 6; i++) {
+                const coin = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.04, 14), goldMat);
+                coin.position.set(-0.6 + (i % 2) * 0.2, 0.02 + Math.floor(i / 2) * 0.045, 0.4);
+                geltGroup.add(coin);
+            }
+
+            registerInteractiveObject(geltGroup, 3, 1.5);
+        }
+
+        /**
+         * חדר 2: חדר הסביבונים והמסתורין
+         */
+        function buildRoom2Content() {
+            const goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.8, roughness: 0.2 });
+            const cyanMat = new THREE.MeshStandardMaterial({ color: 0x06b6d4, metalness: 0.4, roughness: 0.3 });
+            const purpleMat = new THREE.MeshStandardMaterial({ color: 0x9333ea, metalness: 0.4, roughness: 0.3 });
+
+            // --- חפץ 0: סביבון ענק מסתובב במרכז החדר ---
+            const dreidelGroup = new THREE.Group();
+            dreidelGroup.position.set(0, 0.6, -1.2);
+
+            const spinnerBody = new THREE.Group();
+            const cube = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.1, 1.1), cyanMat);
+            cube.position.y = 0.9;
+            spinnerBody.add(cube);
+
+            const tip = new THREE.Mesh(new THREE.ConeGeometry(0.75, 0.75, 4), goldMat);
+            tip.rotation.x = Math.PI;
+            tip.rotation.y = Math.PI / 4;
+            tip.position.y = 0.0;
+            spinnerBody.add(tip);
+
+            const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.65, 12), goldMat);
+            handle.position.y = 1.75;
+            spinnerBody.add(handle);
+
+            dreidelGroup.add(spinnerBody);
+            animatedObjects.push({ type: 'spin', mesh: spinnerBody, speed: 0.03 });
+
+            registerInteractiveObject(dreidelGroup, 0, 2.5);
+
+            // --- חפץ 1: כדור הבדולח של אחווה ---
+            const globeGroup = new THREE.Group();
+            globeGroup.position.set(-3.2, 0, -1.5);
+
+            const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.6, 1.3, 16), purpleMat);
+            pedestal.position.y = 0.65;
+            globeGroup.add(pedestal);
+
+            const orb = new THREE.Mesh(
+                new THREE.SphereGeometry(0.55, 24, 24),
+                new THREE.MeshStandardMaterial({
+                    color: 0x38bdf8,
+                    emissive: 0x0284c7,
+                    emissiveIntensity: 0.6,
+                    roughness: 0.1
+                })
+            );
+            orb.position.y = 1.85;
+            globeGroup.add(orb);
+            animatedObjects.push({ type: 'float', mesh: orb, baseY: 1.85, phase: 0.5 });
+
+            registerInteractiveObject(globeGroup, 1, 2.9);
+
+            // --- חפץ 2: מגילת הצופן של אמא יסכה ---
+            const scrollGroup = new THREE.Group();
+            scrollGroup.position.set(3.2, 0, -1.5);
+
+            const scrollStand = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.2, 0.8), purpleMat);
+            scrollStand.position.y = 0.6;
+            scrollGroup.add(scrollStand);
+
+            const parchment = new THREE.Mesh(
+                new THREE.BoxGeometry(0.95, 0.1, 0.7),
+                new THREE.MeshStandardMaterial({ color: 0xfef3c7 })
+            );
+            parchment.position.y = 1.3;
+            parchment.rotation.x = 0.3;
+            scrollGroup.add(parchment);
+
+            [-0.35, 0.35].forEach(sz => {
+                const roller = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.1, 12), goldMat);
+                roller.rotation.z = Math.PI / 2;
+                roller.position.set(0, 1.3 + sz * -0.3, sz);
+                scrollGroup.add(roller);
+            });
+
+            registerInteractiveObject(scrollGroup, 2, 2.1);
+
+            // --- חפץ 3: נבל הניגונים המוזהב ---
+            const harpGroup = new THREE.Group();
+            harpGroup.position.set(-1.8, 0, -3.6);
+
+            const harpBase = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.3, 0.5), goldMat);
+            harpBase.position.y = 0.15;
+            harpGroup.add(harpBase);
+
+            const harpPillar = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 1.8, 12), goldMat);
+            harpPillar.position.set(-0.35, 1.0, 0);
+            harpGroup.add(harpPillar);
+
+            const harpArch = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.06, 8, 20, Math.PI), goldMat);
+            harpArch.position.set(0.15, 1.55, 0);
+            harpGroup.add(harpArch);
+
+            // מיתרים זוהרים
+            for (let s = -0.2; s <= 0.45; s += 0.13) {
+                const str = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.012, 0.012, 1.4),
+                    new THREE.MeshBasicMaterial({ color: 0xfef08a })
+                );
+                str.position.set(s, 0.9, 0);
+                harpGroup.add(str);
+            }
+
+            registerInteractiveObject(harpGroup, 3, 2.5);
+        }
+
+        /**
+         * חדר 3: היכל כד השמן הזהוב
+         */
+        function buildRoom3Content() {
+            const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.9, roughness: 0.15 });
+            const rubyMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, metalness: 0.5, roughness: 0.25 });
+
+            // --- חפץ 0: כד השמן הענק והזוהר במרכז ---
+            const jugGroup = new THREE.Group();
+            jugGroup.position.set(0, 0, -1.2);
+
+            const altar = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.4, 0.7, 24), rubyMat);
+            altar.position.y = 0.35;
+            jugGroup.add(altar);
+
+            // גוף הכד
+            const jugBody = new THREE.Mesh(new THREE.SphereGeometry(0.75, 24, 24), goldMat);
+            jugBody.scale.set(0.95, 1.25, 0.95);
+            jugBody.position.y = 1.5;
+            jugGroup.add(jugBody);
+
+            // צוואר ושפת הכד
+            const jugNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.35, 0.5, 16), goldMat);
+            jugNeck.position.y = 2.45;
+            jugGroup.add(jugNeck);
+
+            const jugRim = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.07, 10, 20), goldMat);
+            jugRim.rotation.x = Math.PI / 2;
+            jugRim.position.y = 2.7;
+            jugGroup.add(jugRim);
+
+            // ידיות הכד
+            [-0.65, 0.65].forEach(hx => {
+                const handle = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.06, 8, 16), goldMat);
+                handle.position.set(hx, 1.75, 0);
+                jugGroup.add(handle);
+            });
+
+            registerInteractiveObject(jugGroup, 0, 3.3);
+
+            // --- חפץ 1: מגן החשמונאים התלת-ממדי של יצחק ---
+            const shieldGroup = createYitzhakShieldObject(-3.4, -1.8);
+            registerInteractiveObject(shieldGroup, 1, 2.8);
+
+            // --- חפץ 2: לפיד החוכמה הימני של אחווה וצופיה ---
+            const torchRGroup = createTorchObject(3.4, -1.8, 0xfbbf24);
+            registerInteractiveObject(torchRGroup, 2, 2.8);
+
+            // --- חפץ 3: כתר הניצחון של משפחת ורגון לפני שער הזהב ---
+            const crownGroup = new THREE.Group();
+            crownGroup.position.set(0, 0.8, -3.5);
+
+            const crownSpinner = new THREE.Group();
+            const crownRing = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.55, 0.4, 16, 1, true), goldMat);
+            crownSpinner.add(crownRing);
+
+            for (let i = 0; i < 8; i++) {
+                const angle = (i / 8) * Math.PI * 2;
+                const spike = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.45, 6), goldMat);
+                spike.position.set(Math.cos(angle) * 0.6, 0.35, Math.sin(angle) * 0.6);
+                crownSpinner.add(spike);
+            }
+
+            crownGroup.add(crownSpinner);
+            animatedObjects.push({ type: 'spin', mesh: crownSpinner, speed: 0.025 });
+            animatedObjects.push({ type: 'float', mesh: crownSpinner, baseY: 0.8, phase: 0 });
+
+            registerInteractiveObject(crownGroup, 3, 2.2);
+        }
+
+        function createTorchObject(x, z, flameColor) {
+            const group = new THREE.Group();
+            group.position.set(x, 0, z);
+
+            const pole = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.12, 0.25, 1.8, 12),
+                new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.7 })
+            );
+            pole.position.y = 0.9;
+            group.add(pole);
+
+            const bowl = new THREE.Mesh(
+                new THREE.ConeGeometry(0.45, 0.4, 14),
+                new THREE.MeshStandardMaterial({ color: 0xb45309, metalness: 0.6 })
+            );
+            bowl.rotation.x = Math.PI;
+            bowl.position.y = 1.85;
+            group.add(bowl);
+
+            const flame = new THREE.Mesh(
+                new THREE.ConeGeometry(0.28, 0.7, 10),
+                new THREE.MeshBasicMaterial({ color: flameColor })
+            );
+            flame.position.y = 2.25;
+            group.add(flame);
+            animatedObjects.push({ type: 'flame', mesh: flame, baseY: 2.25, phase: x });
+
+            return group;
+        }
+
+        function createYitzhakShieldObject(x, z) {
+            const group = new THREE.Group();
+            group.position.set(x, 0, z);
+
+            const goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.85, roughness: 0.2 });
+            const royalBlueMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, metalness: 0.5, roughness: 0.3 });
+
+            // מעמד למגן
+            const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.6, 0.8, 16), goldMat);
+            stand.position.y = 0.4;
+            group.add(stand);
+
+            // גוף המגן העגול
+            const shieldDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.14, 24), royalBlueMat);
+            shieldDisc.rotation.x = Math.PI / 2;
+            shieldDisc.rotation.z = 0.35;
+            shieldDisc.position.y = 1.45;
+            group.add(shieldDisc);
+
+            // מסגרת זהב למגן
+            const shieldRim = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.08, 12, 24), goldMat);
+            shieldRim.rotation.y = 0.35;
+            shieldRim.position.y = 1.45;
+            group.add(shieldRim);
+
+            // כוכב/מגן דוד מוזהב במרכז המגן
+            const tri1 = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.55, 3), goldMat);
+            tri1.rotation.y = 0.35;
+            tri1.position.set(0.03, 1.5, 0.08);
+            group.add(tri1);
+
+            const tri2 = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.55, 3), goldMat);
+            tri2.rotation.z = Math.PI;
+            tri2.rotation.y = 0.35;
+            tri2.position.set(0.03, 1.4, 0.08);
+            group.add(tri2);
+
+            return group;
+        }
+
+        /**
+         * עדכון הנראות של החפצים: רק החידה הפעילה הבאה זוהרת ומזמינה לחיצה!
+         */
+        function updateInteractiveStates() {
+            interactiveObjects.forEach(obj => {
+                const idx = obj.userData.riddleIndex;
+                const isSolved = idx < currentRiddleIndex || roomCompleted;
+                const isActive = idx === currentRiddleIndex && !roomCompleted;
+
+                obj.userData.isSolved = isSolved;
+                obj.userData.isActive = isActive;
+
+                if (obj.userData.marker) {
+                    obj.userData.marker.visible = isActive;
+                }
+                if (obj.userData.halo) {
+                    obj.userData.halo.visible = isActive || isSolved;
+                    obj.userData.halo.material.color.setHex(isSolved ? 0x22c55e : 0xfbbf24);
+                }
+            });
+
+            updateHUD();
+        }
+
+        /**
+         * עדכון ממשק המשתמש (HUD)
+         */
+        function updateHUD() {
+            const room = ROOMS_DATA[currentRoomIndex];
+            document.getElementById('room-icon').textContent = room.icon;
+            document.getElementById('room-number-label').textContent = room.numberText;
+            document.getElementById('room-title-label').textContent = room.title;
+
+            // נרות התקדמות
+            const candlesContainer = document.getElementById('progress-candles');
+            candlesContainer.innerHTML = '';
+            for (let i = 0; i < room.riddles.length; i++) {
+                const lit = i < currentRiddleIndex || roomCompleted;
+                const span = document.createElement('span');
+                span.className = `text-lg sm:text-xl transition-transform duration-300 ${lit ? 'scale-125 drop-shadow-[0_0_8px_rgba(251,191,36,0.9)]' : 'opacity-35 grayscale'}`;
+                span.textContent = '🕯️';
+                candlesContainer.appendChild(span);
+            }
+
+            // טיפות שמן בפך
+            const oilContainer = document.getElementById('oil-drops-container');
+            if (oilContainer) {
+                oilContainer.innerHTML = '';
+                for (let i = 0; i < 5; i++) {
+                    const drop = document.createElement('span');
+                    drop.className = `transition-all duration-300 ${i < oilDrops ? 'opacity-100 scale-100' : 'opacity-25 grayscale scale-75'}`;
+                    drop.textContent = '💧';
+                    oilContainer.appendChild(drop);
+                }
+            }
+
+            // ניקוד אתגר
+            const scoreEl = document.getElementById('score-display');
+            if (scoreEl) {
+                scoreEl.textContent = `🏆 ${challengeScore.toLocaleString()}`;
+            }
+
+            // כפתור מעבר לחדר הבא
+            const nextBtn = document.getElementById('btn-next-room');
+            if (roomCompleted && currentRoomIndex < ROOMS_DATA.length - 1) {
+                nextBtn.classList.remove('hidden');
+                document.getElementById('next-room-btn-text').textContent =
+                    currentRoomIndex === 0 ? "כנסו לחדר הסביבונים!" : "כנסו להיכל כד השמן!";
+            } else {
+                nextBtn.classList.add('hidden');
+            }
+        }
+
+        function showBanner(msg) {
+            const banner = document.getElementById('toast-banner');
+            const text = document.getElementById('toast-text');
+            text.textContent = msg;
+            banner.classList.add('scale-105');
+            setTimeout(() => banner.classList.remove('scale-105'), 250);
+        }
+
+        function showHintToast() {
+            playClickSound();
+            const room = ROOMS_DATA[currentRoomIndex];
+            if (roomCompleted) {
+                showBanner("כל החידות בחדר נפתרו! לחצו על הכפתור הזהוב למטה כדי לעבור לחדר הבא 🚪");
+            } else {
+                challengeScore = Math.max(100, challengeScore - 50);
+                updateHUD();
+                const riddle = room.riddles[currentRiddleIndex];
+                showBanner("💡 רמז (-50 נק׳): " + riddle.hint);
+            }
+        }
+
+        /**
+         * פתיחת חלונית חידה (תומך גם בשאלות אמריקאיות וגם בהקלדת קוד/מילה)
+         */
+        function openRiddleModal(riddleIdx) {
+            const room = ROOMS_DATA[currentRoomIndex];
+            const riddle = room.riddles[riddleIdx];
+            activeModalRiddle = riddle;
+
+            document.getElementById('riddle-icon').textContent = riddle.icon;
+            document.getElementById('riddle-badge').textContent = `חידה ${riddleIdx + 1} מתוך ${room.riddles.length} • ${room.title}`;
+            document.getElementById('riddle-object-name').textContent = riddle.objectName;
+            document.getElementById('riddle-type-tag').textContent = riddle.typeLabel || "אתגר חשיבה";
+            document.getElementById('riddle-question').textContent = riddle.question;
+
+            const feedback = document.getElementById('riddle-feedback');
+            feedback.classList.add('hidden');
+
+            const optionsContainer = document.getElementById('riddle-options');
+            const inputBox = document.getElementById('riddle-input-box');
+            const textInput = document.getElementById('riddle-text-input');
+
+            optionsContainer.innerHTML = '';
+
+            if (riddle.type === 'input') {
+                optionsContainer.classList.add('hidden');
+                inputBox.classList.remove('hidden');
+                textInput.value = '';
+                textInput.disabled = false;
+                setTimeout(() => textInput.focus(), 100);
+            } else {
+                inputBox.classList.add('hidden');
+                optionsContainer.classList.remove('hidden');
+                riddle.options.forEach((optText, idx) => {
+                    const btn = document.createElement('button');
+                    btn.className = "w-full text-right bg-indigo-900/70 hover:bg-amber-500/30 border border-amber-400/30 hover:border-amber-400 rounded-2xl px-5 py-3.5 font-bold text-base sm:text-lg text-white transition active:scale-98 flex items-center justify-between gap-3 cursor-pointer";
+                    btn.innerHTML = `
+                        <span>${optText}</span>
+                        <span class="w-7 h-7 rounded-full bg-white/10 text-xs flex items-center justify-center text-amber-300 font-black">${idx + 1}</span>
+                    `;
+                    btn.onclick = () => checkChoiceAnswer(idx, btn);
+                    optionsContainer.appendChild(btn);
+                });
+            }
+
+            const modal = document.getElementById('riddle-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeRiddleModal() {
+            const modal = document.getElementById('riddle-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function handleSuccessState() {
+            const feedback = document.getElementById('riddle-feedback');
+            playSuccessSound();
+            feedback.className = "rounded-xl p-3.5 text-center font-bold text-sm sm:text-base bg-emerald-500/20 border border-emerald-400 text-emerald-200 block";
+            feedback.textContent = "🎉 " + activeModalRiddle.explanation;
+
+            spawnSparkles(0, 2.2, -1.5, 50);
+
+            setTimeout(() => {
+                closeRiddleModal();
+                advanceRiddleProgress();
+            }, 2400);
+        }
+
+        function handleWrongAnswerState() {
+            const feedback = document.getElementById('riddle-feedback');
+            const card = document.getElementById('riddle-card');
+
+            playErrorSound();
+            oilDrops = Math.max(0, oilDrops - 1);
+            challengeScore = Math.max(100, challengeScore - 100);
+            updateHUD();
+
+            card.classList.remove('animate-shake');
+            void card.offsetWidth;
+            card.classList.add('animate-shake');
+
+            if (oilDrops === 0) {
+                closeRiddleModal();
+                const oilModal = document.getElementById('out-of-oil-modal');
+                oilModal.classList.remove('hidden');
+                oilModal.classList.add('flex');
+                return;
+            }
+
+            feedback.className = "rounded-xl p-3 text-center font-bold text-sm sm:text-base bg-rose-500/20 border border-rose-400 text-rose-200 block";
+            feedback.textContent = `טעות! איבדתם טיפת שמן מהפך (נותרו ${oilDrops} טיפות) וירדו 100 נק׳. חשבו יחד ונסו שוב! 💪`;
+        }
+
+        function refillOilAndContinue() {
+            playClickSound();
+            oilDrops = 5;
+            updateHUD();
+            const oilModal = document.getElementById('out-of-oil-modal');
+            oilModal.classList.add('hidden');
+            oilModal.classList.remove('flex');
+            openRiddleModal(currentRiddleIndex);
+        }
+
+        /**
+         * בדיקת תשובה לשאלת הקלדת קוד/מילה
+         */
+        function submitTextAnswer() {
+            if (!activeModalRiddle || activeModalRiddle.type !== 'input') return;
+            const inputEl = document.getElementById('riddle-text-input');
+            const rawVal = inputEl.value.trim().replace(/["'״׳\s]/g, '');
+
+            if (!rawVal) return;
+
+            const isCorrect = activeModalRiddle.acceptedAnswers.some(ans => ans.replace(/\s/g, '') === rawVal);
+            if (isCorrect) {
+                inputEl.disabled = true;
+                inputEl.classList.add('border-emerald-400', 'bg-emerald-950/60');
+                handleSuccessState();
+            } else {
+                inputEl.classList.add('border-rose-500');
+                handleWrongAnswerState();
+            }
+        }
+
+        // תמיכה בלחיצה על Enter בשדה הקלדת הקוד
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !document.getElementById('riddle-modal').classList.contains('hidden')) {
+                if (activeModalRiddle && activeModalRiddle.type === 'input') {
+                    submitTextAnswer();
+                }
+            }
+        });
+
+        /**
+         * בדיקת תשובה לשאלה אמריקאית
+         */
+        function checkChoiceAnswer(selectedIdx, btnElement) {
+            if (!activeModalRiddle) return;
+
+            if (selectedIdx === activeModalRiddle.correctIndex) {
+                btnElement.classList.remove('bg-indigo-900/70', 'border-amber-400/30');
+                btnElement.classList.add('bg-emerald-600', 'border-emerald-300');
+
+                const allBtns = document.getElementById('riddle-options').querySelectorAll('button');
+                allBtns.forEach(b => b.disabled = true);
+
+                handleSuccessState();
+            } else {
+                btnElement.classList.add('bg-rose-900/70', 'border-rose-400');
+                btnElement.disabled = true;
+                handleWrongAnswerState();
+            }
+        }
+
+        function advanceRiddleProgress() {
+            const room = ROOMS_DATA[currentRoomIndex];
+            currentRiddleIndex++;
+
+            if (currentRiddleIndex < room.riddles.length) {
+                updateInteractiveStates();
+                const nextRiddle = room.riddles[currentRiddleIndex];
+                showBanner(`✨ נפתחה חידה חדשה! ${nextRiddle.locateHint}`);
+            } else {
+                roomCompleted = true;
+                updateInteractiveStates();
+                playDoorOpenSound();
+                isDoorOpening = true;
+                spawnSparkles(0, 2.5, -4.5, 80);
+
+                if (currentRoomIndex < ROOMS_DATA.length - 1) {
+                    showBanner("🚪 הדלת נפתחה! לחצו על הכפתור הזהוב למטה כדי לעבור לחדר הבא!");
+                } else {
+                    showBanner("🏆 כל הכבוד למשפחת ורגון! שער הניצחון נפתח!");
+                    setTimeout(() => {
+                        playHanukkahMelody();
+                        launchVictoryFireworks();
+                        document.getElementById('final-score-badge').textContent = `ניקוד סופי: ${challengeScore.toLocaleString()} נקודות!`;
+                        const vic = document.getElementById('victory-screen');
+                        vic.classList.remove('hidden');
+                        vic.classList.add('flex');
+                    }, 1600);
+                }
+            }
+        }
+
+        function advanceToNextRoom() {
+            if (currentRoomIndex < ROOMS_DATA.length - 1) {
+                playClickSound();
+                currentRoomIndex++;
+                currentRiddleIndex = 0;
+                roomCompleted = false;
+                buildRoom(currentRoomIndex);
+                const firstRiddle = ROOMS_DATA[currentRoomIndex].riddles[0];
+                showBanner(`ברוכים הבאים ל${ROOMS_DATA[currentRoomIndex].title}! ${firstRiddle.locateHint}`);
+            }
+        }
+
+        /**
+         * אפקטים תלת-ממדיים של ניצוצות וזיקוקים
+         */
+        function spawnSparkles(x, y, z, count = 40) {
+            const colors = [0xfbbf24, 0xfef08a, 0x38bdf8, 0xf472b6, 0x4ade80];
+            for (let i = 0; i < count; i++) {
+                const geo = new THREE.OctahedronGeometry(0.08, 0);
+                const mat = new THREE.MeshBasicMaterial({
+                    color: colors[Math.floor(Math.random() * colors.length)]
+                });
+                const spark = new THREE.Mesh(geo, mat);
+                spark.position.set(x, y, z);
+
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 0.04 + Math.random() * 0.1;
+                spark.userData.vel = new THREE.Vector3(
+                    Math.cos(angle) * speed,
+                    0.05 + Math.random() * 0.12,
+                    Math.sin(angle) * speed
+                );
+                spark.userData.life = 1.0;
+                particlesGroup.add(spark);
+            }
+        }
+
+        function launchVictoryFireworks() {
+            let bursts = 0;
+            const interval = setInterval(() => {
+                const rx = (Math.random() - 0.5) * 6;
+                const ry = 2.5 + Math.random() * 2;
+                const rz = -2 - Math.random() * 2;
+                spawnSparkles(rx, ry, rz, 55);
+                bursts++;
+                if (bursts >= 8) clearInterval(interval);
+            }, 600);
+        }
+
+        /**
+         * שליטה במסכי המשחק
+         */
+        function startGame() {
+            initAudio();
+            playHanukkahMelody();
+            gameStarted = true;
+            document.getElementById('start-screen').classList.add('hidden');
+            const hud = document.getElementById('hud');
+            hud.classList.remove('hidden');
+            hud.classList.add('flex');
+            showBanner("✨ " + ROOMS_DATA[0].riddles[0].locateHint);
+        }
+
+        function closeVictoryToExplore() {
+            playClickSound();
+            const vic = document.getElementById('victory-screen');
+            vic.classList.add('hidden');
+            vic.classList.remove('flex');
+            launchVictoryFireworks();
+        }
+
+        function restartGame() {
+            playClickSound();
+            const vic = document.getElementById('victory-screen');
+            vic.classList.add('hidden');
+            vic.classList.remove('flex');
+
+            currentRoomIndex = 0;
+            currentRiddleIndex = 0;
+            roomCompleted = false;
+            oilDrops = 5;
+            challengeScore = 1000;
+            buildRoom(0);
+            showBanner("✨ הרפתקה חדשה יצאה לדרך! " + ROOMS_DATA[0].riddles[0].locateHint);
+        }
+
+        /**
+         * לולאת האנימציה הראשית
+         */
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const elapsed = clock.getElapsedTime();
+
+            // סיבוב חלק של המצלמה
+            cameraYaw += (targetCameraYaw - cameraYaw) * 0.08;
+            const radius = 6.2;
+            camera.position.x = Math.sin(cameraYaw) * radius;
+            camera.position.z = Math.cos(cameraYaw) * radius;
+            camera.lookAt(0, 1.85, -1.5);
+
+            // אנימציית פתיחת דלתות
+            if (isDoorOpening && doorOpenProgress < 1) {
+                doorOpenProgress = Math.min(1, doorOpenProgress + 0.02);
+                if (doorMeshes.left && doorMeshes.right) {
+                    doorMeshes.left.position.x = -0.58 - doorOpenProgress * 1.05;
+                    doorMeshes.right.position.x = 0.58 + doorOpenProgress * 1.05;
+                }
+            }
+
+            // הנפשת אלמנטים בחדר (להבות, סביבונים, יהלומי רמז)
+            animatedObjects.forEach(item => {
+                if (item.type === 'flame') {
+                    const flicker = 1 + Math.sin(elapsed * 14 + item.phase) * 0.15;
+                    item.mesh.scale.set(1, flicker, 1);
+                } else if (item.type === 'spin') {
+                    item.mesh.rotation.y += item.speed;
+                } else if (item.type === 'float') {
+                    item.mesh.position.y = item.baseY + Math.sin(elapsed * 2.5 + item.phase) * 0.12;
+                } else if (item.type === 'marker' && item.mesh.visible) {
+                    item.mesh.rotation.y = elapsed * 2.5;
+                    item.mesh.position.y = item.baseY + Math.sin(elapsed * 4 + item.phase) * 0.15;
+                } else if (item.type === 'halo' && item.mesh.visible) {
+                    const pulse = 1 + Math.sin(elapsed * 3.5 + item.phase) * 0.12;
+                    item.mesh.scale.set(pulse, pulse, 1);
+                }
+            });
+
+            // עדכון חלקיקי ניצוצות וזיקוקים
+            for (let i = particlesGroup.children.length - 1; i >= 0; i--) {
+                const p = particlesGroup.children[i];
+                p.position.add(p.userData.vel);
+                p.userData.vel.y -= 0.003; // כבידה קלה
+                p.rotation.x += 0.1;
+                p.rotation.y += 0.1;
+                p.userData.life -= 0.018;
+                p.scale.setScalar(Math.max(0.01, p.userData.life));
+                if (p.userData.life <= 0) {
+                    particlesGroup.remove(p);
+                }
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        // הפעלה בטעינת החלון
+        window.__start = function () {
+            initThreeJS();
+            animate();
+        };
+    </script>
+
+<script>(function(){var s=function(){if(window.__started)return;window.__started=1;window.__start&&window.__start()};if(document.readyState!=="loading")setTimeout(s,0);else document.addEventListener("DOMContentLoaded",s);window.addEventListener("load",s)})()</script>
+
+<a id="club-back" href="../index.html#products-shelf" style="position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:2147483647;background:#fff;color:#1d2433;border:2px solid #cfe0f0;border-radius:999px;padding:8px 18px;font:600 15px/1.2 Arial,sans-serif;text-decoration:none;direction:rtl;box-shadow:0 3px 0 #cfe0f0">→ חזרה לאתר החוג</a>
+<script>if (window.top !== window) document.getElementById("club-back").remove();</script>
+</body>
+</html>

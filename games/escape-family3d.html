@@ -1,0 +1,1318 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>חדר הבריחה המשפחתי לחנוכה 3D 🕎✨</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            font-family: 'Rubik', sans-serif;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #090d26;
+        }
+        #game-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+        .glass-panel {
+            background: rgba(15, 23, 56, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 2px solid rgba(251, 191, 36, 0.45);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), inset 0 0 15px rgba(251, 191, 36, 0.15);
+        }
+        .gold-glow {
+            text-shadow: 0 0 12px rgba(251, 191, 36, 0.8), 0 0 24px rgba(245, 158, 11, 0.5);
+        }
+        .btn-3d {
+            transition: transform 0.12s ease, box-shadow 0.12s ease;
+            box-shadow: 0 5px 0 rgba(0,0,0,0.4);
+        }
+        .btn-3d:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 rgba(0,0,0,0.4);
+        }
+        @keyframes pulseSlow {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.06); }
+        }
+        .animate-pulse-slow {
+            animation: pulseSlow 2.2s infinite ease-in-out;
+        }
+        @keyframes floatY {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .animate-float {
+            animation: floatY 3s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="text-white">
+
+    <!-- 3D Canvas -->
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Top HUD Bar -->
+    <div id="hud-top" class="fixed top-0 left-0 right-0 p-2 sm:p-4 flex flex-wrap items-center justify-between gap-2 pointer-events-none z-20">
+        <!-- Family Switcher & Active Player -->
+        <div class="glass-panel rounded-2xl p-2 pointer-events-auto flex items-center gap-1.5 sm:gap-2 overflow-x-auto max-w-full">
+            <span class="text-xs sm:text-sm font-bold text-amber-300 px-1 hidden md:inline">מי משחק עכשיו?</span>
+            <button onclick="selectCharacter(0)" id="char-btn-0" class="char-btn px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1 bg-amber-500 text-slate-950 transition">
+                <span>🧒🏻</span><span>רואי (4)</span>
+            </button>
+            <button onclick="selectCharacter(1)" id="char-btn-1" class="char-btn px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1 bg-slate-800/80 hover:bg-slate-700 text-white transition">
+                <span>👦🏻</span><span>אריאל (5)</span>
+            </button>
+            <button onclick="selectCharacter(2)" id="char-btn-2" class="char-btn px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1 bg-slate-800/80 hover:bg-slate-700 text-white transition">
+                <span>👧🏻</span><span>הלל (8)</span>
+            </button>
+            <button onclick="selectCharacter(3)" id="char-btn-3" class="char-btn px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1 bg-slate-800/80 hover:bg-slate-700 text-white transition">
+                <span>👩🏻</span><span>אמא</span>
+            </button>
+            <button onclick="selectCharacter(4)" id="char-btn-4" class="char-btn px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1 bg-slate-800/80 hover:bg-slate-700 text-white transition">
+                <span>👨🏻</span><span>אבא</span>
+            </button>
+        </div>
+
+        <!-- Menorah Progress & Sound Controls -->
+        <div class="flex items-center gap-2 pointer-events-auto">
+            <div class="glass-panel rounded-2xl px-3 py-1.5 flex items-center gap-2">
+                <span class="text-xs sm:text-sm font-bold text-amber-300">נרות שנדלקו:</span>
+                <div id="candles-hud" class="flex items-center gap-1 text-base sm:text-lg">
+                    <span id="candle-icon-0" class="opacity-30 transition">🕯️</span>
+                    <span id="candle-icon-1" class="opacity-30 transition">🕯️</span>
+                    <span id="candle-icon-2" class="opacity-30 transition">🕯️</span>
+                    <span id="candle-icon-3" class="opacity-30 transition">🕯️</span>
+                    <span id="candle-icon-4" class="opacity-30 transition">🕯️</span>
+                </div>
+            </div>
+
+            <button id="music-btn" onclick="toggleMusic()" class="glass-panel p-2.5 rounded-2xl text-amber-300 hover:bg-slate-800 transition text-lg" title="מוזיקת חנוכה">
+                🔇
+            </button>
+            <button onclick="resetPlayerPosition()" class="glass-panel p-2.5 rounded-2xl text-cyan-300 hover:bg-slate-800 transition text-xs sm:text-sm font-bold" title="חזרה למרכז">
+                🔄 למרכז
+            </button>
+        </div>
+    </div>
+
+    <!-- Current Mission Banner -->
+    <div id="mission-banner" class="fixed top-16 sm:top-20 left-1/2 -translate-x-1/2 z-10 pointer-events-none w-[92%] max-w-xl">
+        <div class="glass-panel rounded-2xl px-4 py-2.5 text-center border-amber-400/60">
+            <div id="mission-title" class="text-sm sm:text-base font-extrabold text-amber-300">שלב 1: ההרפתקה של רואי בן 4! 🍩</div>
+            <div id="mission-desc" class="text-xs sm:text-sm text-blue-100 mt-0.5">קפצו על המקפצות הכחולות והגיעו אל עיגול האור של רואי!</div>
+        </div>
+    </div>
+
+    <!-- Floating Toast Notification -->
+    <div id="toast-box" class="fixed top-32 left-1/2 -translate-x-1/2 z-40 pointer-events-none opacity-0 transition-opacity duration-300">
+        <div id="toast-text" class="bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-black px-5 py-2.5 rounded-full shadow-2xl text-sm sm:text-base border-2 border-white">
+            בוינג! איזו קפיצה! 🚀
+        </div>
+    </div>
+
+    <!-- Action Prompt when near a stage portal -->
+    <div id="portal-prompt" class="fixed bottom-28 sm:bottom-24 left-1/2 -translate-x-1/2 z-20 hidden">
+        <button onclick="openCurrentStagePuzzle()" class="btn-3d bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 text-slate-950 font-black text-base sm:text-xl px-6 py-3.5 rounded-full border-2 border-white shadow-2xl animate-pulse-slow flex items-center gap-2">
+            <span>✨</span>
+            <span id="portal-prompt-text">לחצו כאן לפתור את החידה!</span>
+            <span>✨</span>
+        </button>
+    </div>
+
+    <!-- On-Screen Touch / Mouse Controls (Great for 4 & 5 year olds & tablets!) -->
+    <div id="touch-controls" class="fixed bottom-4 left-4 right-4 flex items-end justify-between pointer-events-none z-20">
+        <!-- D-Pad -->
+        <div class="grid grid-cols-3 gap-1.5 w-36 h-36 sm:w-40 sm:h-40 pointer-events-auto opacity-85 hover:opacity-100 transition">
+            <div></div>
+            <button id="btn-up" class="glass-panel rounded-2xl flex items-center justify-center text-2xl active:bg-amber-500/40">⬆️</button>
+            <div></div>
+            <button id="btn-left" class="glass-panel rounded-2xl flex items-center justify-center text-2xl active:bg-amber-500/40">⬅️</button>
+            <div class="glass-panel rounded-2xl flex items-center justify-center text-xs text-amber-200/70 font-bold">תנועה</div>
+            <button id="btn-right" class="glass-panel rounded-2xl flex items-center justify-center text-2xl active:bg-amber-500/40">➡️</button>
+            <div></div>
+            <button id="btn-down" class="glass-panel rounded-2xl flex items-center justify-center text-2xl active:bg-amber-500/40">⬇️</button>
+            <div></div>
+        </div>
+
+        <!-- Camera Hint (Desktop) -->
+        <div class="hidden lg:block glass-panel px-4 py-2 rounded-xl text-xs text-blue-200 pointer-events-none">
+            🎮 חצים / WASD לתנועה | רווח (Space) לקפיצה | גררו עם העכבר לסיבוב המצלמה
+        </div>
+
+        <!-- Jump & Interact Buttons -->
+        <div class="flex flex-col gap-2.5 pointer-events-auto">
+            <button id="btn-jump" class="btn-3d w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-b from-cyan-400 to-blue-600 border-4 border-white/80 flex flex-col items-center justify-center shadow-xl">
+                <span class="text-2xl sm:text-3xl">🦘</span>
+                <span class="text-xs sm:text-sm font-black">קפיצה!</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Welcome Intro Modal -->
+    <div id="intro-modal" class="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="glass-panel max-w-xl w-full rounded-3xl p-6 sm:p-8 text-center border-2 border-amber-400 relative overflow-hidden">
+            <div class="text-5xl sm:text-6xl mb-3 animate-float">🕎🍩✨</div>
+            <h1 class="text-2xl sm:text-4xl font-black text-amber-300 gold-glow mb-2">
+                חדר הבריחה המשפחתי לחנוכה!
+            </h1>
+            <p class="text-sm sm:text-base text-blue-100 mb-5 leading-relaxed">
+                ברוכים הבאים לעולם התלת-ממדי של חנוכה! 🎊<br>
+                <strong>אבא, אמא, הלל (8), אריאל (5) ורואי (4)</strong> – שודד הסופגניות המסתורי כיבה את החנוכייה הענקית והחביא את הלהבות ברחבי פארק המקפצות והמסלולים!
+            </p>
+
+            <div class="grid grid-cols-5 gap-1.5 sm:gap-2 mb-6 bg-slate-900/70 p-3 rounded-2xl border border-amber-500/30">
+                <div class="flex flex-col items-center">
+                    <span class="text-2xl sm:text-3xl">🧒🏻</span>
+                    <span class="text-xs font-bold text-cyan-300">רואי</span>
+                    <span class="text-[10px] text-slate-300">בן 4</span>
+                </div>
+                <div class="flex flex-col items-center">
+                    <span class="text-2xl sm:text-3xl">👦🏻</span>
+                    <span class="text-xs font-bold text-emerald-300">אריאל</span>
+                    <span class="text-[10px] text-slate-300">בן 5</span>
+                </div>
+                <div class="flex flex-col items-center">
+                    <span class="text-2xl sm:text-3xl">👧🏻</span>
+                    <span class="text-xs font-bold text-pink-300">הלל</span>
+                    <span class="text-[10px] text-slate-300">בת 8</span>
+                </div>
+                <div class="flex flex-col items-center">
+                    <span class="text-2xl sm:text-3xl">👩🏻</span>
+                    <span class="text-xs font-bold text-purple-300">אמא</span>
+                    <span class="text-[10px] text-slate-300">האלופה</span>
+                </div>
+                <div class="flex flex-col items-center">
+                    <span class="text-2xl sm:text-3xl">👨🏻</span>
+                    <span class="text-xs font-bold text-amber-300">אבא</span>
+                    <span class="text-[10px] text-slate-300">התותח</span>
+                </div>
+            </div>
+
+            <div class="text-xs sm:text-sm text-amber-200/90 mb-6 bg-amber-950/40 p-3 rounded-xl">
+                💡 <strong>איך משחקים?</strong> קפצו על המקפצות הזוהרות, עברו במסלולים המרחפים, והגיעו לכל תחנה כדי לפתור חידה מצחיקה ולהדליק נר בחנוכייה!
+            </div>
+
+            <button onclick="startGame()" class="btn-3d w-full py-4 rounded-2xl bg-gradient-to-r from-amber-400 via-orange-400 to-amber-500 text-slate-950 font-black text-xl sm:text-2xl border-2 border-white shadow-xl">
+                יאללה, מתחילים בהרפתקה! 🚀
+            </button>
+        </div>
+    </div>
+
+    <!-- Puzzle Modal -->
+    <div id="puzzle-modal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center p-4">
+        <div class="glass-panel max-w-lg w-full rounded-3xl p-5 sm:p-7 text-center border-2 border-amber-400 relative">
+            <button onclick="closePuzzleModal()" class="absolute top-3 left-3 w-9 h-9 rounded-full bg-slate-800 hover:bg-slate-700 text-white font-bold flex items-center justify-center">✕</button>
+            
+            <div id="puzzle-badge" class="inline-block px-4 py-1 rounded-full bg-amber-500/20 border border-amber-400 text-amber-300 text-xs sm:text-sm font-bold mb-2">
+                התחנה של רואי (בן 4)
+            </div>
+            <div id="puzzle-emoji" class="text-5xl sm:text-6xl my-2 animate-float">🍩</div>
+            <h2 id="puzzle-title" class="text-xl sm:text-2xl font-black text-white mb-2">חידת הסופגניות הקופצות!</h2>
+            <p id="puzzle-question" class="text-sm sm:text-base text-blue-100 mb-5 leading-relaxed bg-slate-900/60 p-3.5 rounded-2xl border border-white/10">
+                שאלה כאן...
+            </p>
+
+            <!-- Dynamic Puzzle Options Container -->
+            <div id="puzzle-options" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+                <!-- Buttons injected via JS -->
+            </div>
+
+            <!-- Feedback Message inside modal -->
+            <div id="puzzle-feedback" class="min-h-[28px] text-sm sm:text-base font-bold text-amber-300"></div>
+        </div>
+    </div>
+
+    <!-- Grand Finale Victory Modal -->
+    <div id="victory-modal" class="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md hidden items-center justify-center p-4">
+        <div class="glass-panel max-w-xl w-full rounded-3xl p-6 sm:p-8 text-center border-4 border-amber-400 shadow-2xl">
+            <div class="text-6xl sm:text-7xl mb-3 animate-bounce">🏆🕎🎉</div>
+            <h1 class="text-3xl sm:text-4xl font-black text-amber-300 gold-glow mb-3">
+                כל הכבוד למשפחה האלופה!
+            </h1>
+            <p class="text-base sm:text-lg text-white mb-4 leading-relaxed">
+                <strong>אבא, אמא, הלל, אריאל ורואי</strong> – הצלחתם לעבור את כל המקפצות, לפצח את כל החידות ולהדליק את החנוכייה המשפחתית במלוא הדרה! ✨
+            </p>
+            <div class="bg-amber-500/20 border border-amber-400/50 rounded-2xl p-4 mb-6 text-amber-200 text-sm sm:text-base font-bold">
+                🎁 הפרס שלכם: אישור רשמי לאכול סופגנייה נוספת עם מלא אבקת סוכר (באישור אמא ואבא 😉)!
+            </div>
+            <div class="flex flex-col sm:flex-row gap-3">
+                <button onclick="closeVictoryModal()" class="btn-3d flex-1 py-3.5 rounded-2xl bg-gradient-to-r from-cyan-400 to-blue-500 text-slate-950 font-black text-lg">
+                    המשיכו לקפוץ בעולם ה-3D! 🦘
+                </button>
+                <button onclick="resetFullGame()" class="btn-3d py-3.5 px-5 rounded-2xl bg-slate-800 text-amber-300 font-bold text-base border border-amber-400/40">
+                    שחקו שוב 🔄
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. WEB AUDIO API SYNTHESIZER (SFX & MUSIC)
+        // ==========================================
+        let audioCtx = null;
+        let isMusicPlaying = false;
+        let musicInterval = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playTone(freq, type = 'sine', duration = 0.2, volume = 0.15, slideTo = null) {
+            if (!audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            if (slideTo) {
+                osc.frequency.exponentialRampToValueAtTime(slideTo, audioCtx.currentTime + duration);
+            }
+            gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        }
+
+        function playJumpSound(isSuper = false) {
+            initAudio();
+            if (isSuper) {
+                playTone(220, 'triangle', 0.45, 0.22, 880);
+                setTimeout(() => playTone(440, 'sine', 0.35, 0.15, 1100), 80);
+            } else {
+                playTone(280, 'sine', 0.22, 0.15, 560);
+            }
+        }
+
+        function playSuccessSound() {
+            initAudio();
+            const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+            notes.forEach((n, idx) => {
+                setTimeout(() => playTone(n, 'triangle', 0.3, 0.2), idx * 110);
+            });
+        }
+
+        function playWrongSound() {
+            initAudio();
+            playTone(200, 'sawtooth', 0.25, 0.15, 130);
+        }
+
+        function playCoinSound() {
+            initAudio();
+            playTone(987.77, 'sine', 0.1, 0.12);
+            setTimeout(() => playTone(1318.51, 'sine', 0.25, 0.12), 80);
+        }
+
+        // Cheerful "Sevivon Sov Sov Sov" Melody Loop
+        const sevivonNotes = [
+            { f: 392, d: 250 }, { f: 392, d: 250 }, { f: 440, d: 250 }, { f: 392, d: 250 },
+            { f: 329.6, d: 500 }, { f: 261.6, d: 500 },
+            { f: 392, d: 250 }, { f: 392, d: 250 }, { f: 440, d: 250 }, { f: 392, d: 250 },
+            { f: 329.6, d: 750 }, { f: 0, d: 250 },
+            { f: 349.2, d: 250 }, { f: 349.2, d: 250 }, { f: 329.6, d: 250 }, { f: 293.7, d: 250 },
+            { f: 329.6, d: 500 }, { f: 261.6, d: 500 },
+            { f: 293.7, d: 250 }, { f: 329.6, d: 250 }, { f: 349.2, d: 250 }, { f: 293.7, d: 250 },
+            { f: 261.6, d: 750 }, { f: 0, d: 250 }
+        ];
+        let noteIdx = 0;
+
+        function toggleMusic() {
+            initAudio();
+            isMusicPlaying = !isMusicPlaying;
+            const btn = document.getElementById('music-btn');
+            if (isMusicPlaying) {
+                btn.textContent = '🎵';
+                noteIdx = 0;
+                scheduleNextNote();
+            } else {
+                btn.textContent = '🔇';
+                clearTimeout(musicInterval);
+            }
+        }
+
+        function scheduleNextNote() {
+            if (!isMusicPlaying) return;
+            const note = sevivonNotes[noteIdx];
+            if (note.f > 0) {
+                playTone(note.f, 'triangle', (note.d / 1000) * 0.85, 0.06);
+            }
+            noteIdx = (noteIdx + 1) % sevivonNotes.length;
+            musicInterval = setTimeout(scheduleNextNote, note.d);
+        }
+
+        // ==========================================
+        // 2. GAME DATA & FAMILY STAGES
+        // ==========================================
+        const familyMembers = [
+            { id: 0, name: 'רואי', age: 'בן 4', color: 0x38bdf8, hex: '#38bdf8', scale: 0.78, emoji: '🧒🏻' },
+            { id: 1, name: 'אריאל', age: 'בן 5', color: 0x34d399, hex: '#34d399', scale: 0.85, emoji: '👦🏻' },
+            { id: 2, name: 'הלל', age: 'בת 8', color: 0xf472b6, hex: '#f472b6', scale: 0.95, emoji: '👧🏻' },
+            { id: 3, name: 'אמא', age: 'האלופה', color: 0xc084fc, hex: '#c084fc', scale: 1.12, emoji: '👩🏻' },
+            { id: 4, name: 'אבא', age: 'התותח', color: 0xfbbf24, hex: '#fbbf24', scale: 1.18, emoji: '👨🏻' }
+        ];
+
+        const stages = [
+            {
+                id: 0,
+                memberIdx: 0,
+                badge: 'התחנה של רואי (בן 4) 🧒🏻',
+                emoji: '🍩🍓',
+                title: 'מקפצת הסופגניות הקופצות!',
+                missionTitle: 'שלב 1: התחנה של רואי (בן 4)! 🍩',
+                missionDesc: 'קפצו על המקפצה הטורקיז וקפצו אל עיגול הסופגניות של רואי!',
+                question: 'רואי קפץ גבוה-גבוה עד לעננים ומצא סופגנייה ענקית! איזו ריבה אדומה ומתוקה מסתתרת בתוך הסופגנייה?',
+                options: [
+                    { text: '🍓 ריבת תות אדומה וטעימה!', correct: true },
+                    { text: '🥒 מלפפון חמוץ ושום!', correct: false, funny: 'איכס! סופגנייה עם מלפפון חמוץ?! רואי צוחק! נסו שוב!' },
+                    { text: '🧦 גרביים של אבא!', correct: false, funny: 'חחח! לא אוכלים גרביים בחנוכה! נסו שוב!' },
+                    { text: '🥦 ברוקולי מבושל!', correct: false, funny: 'בריא מאוד, אבל לא בתוך סופגנייה! נסו שוב!' }
+                ],
+                pos: { x: -14, y: 2.5, z: 10 },
+                color: 0x38bdf8
+            },
+            {
+                id: 1,
+                memberIdx: 1,
+                badge: 'התחנה של אריאל (בן 5) 👦🏻',
+                emoji: '🪀🌀',
+                title: 'מסלול הסביבון המסתחרר!',
+                missionTitle: 'שלב 2: המסלול של אריאל (בן 5)! 🪀',
+                missionDesc: 'עברו על הגשר המרחף הירוק והגיעו אל הסביבון הענק של אריאל!',
+                question: 'הסביבון של אריאל הסתובב כל כך מהר שהוא קיבל סחרחורת! מה כתוב על הסביבון בארץ ישראל?',
+                options: [
+                    { text: '✨ נ - ג - ה - פ (נס גדול היה פה)', correct: true },
+                    { text: '🍕 פ - י - צ - ה (פיצה גדולה היה פה)', correct: false, funny: 'יאמי פיצה! אבל על הסביבון כתוב נ-ג-ה-פ! נסו שוב!' },
+                    { text: '😴 ל - י - ל - ה (לילה טוב)', correct: false, funny: 'הסביבון עוד לא הולך לישון! נסו שוב!' },
+                    { text: '🦖 ד - י - נ - ו (דינוזאור)', correct: false, funny: 'רואררר! דינוזאור מסתובב? נסו שוב!' }
+                ],
+                pos: { x: 15, y: 4.5, z: 10 },
+                color: 0x34d399
+            },
+            {
+                id: 2,
+                memberIdx: 2,
+                badge: 'התחנה של הלל (בת 8) 👧🏻',
+                emoji: '🏺🔐',
+                title: 'חידת קוד כד השמן הסודי!',
+                missionTitle: 'שלב 3: כספת השמן של הלל (בת 8)! 🏺',
+                missionDesc: 'קפצו בין הפלטפורמות הוורודות אל כד השמן הסודי של הלל!',
+                question: 'בכד השמן היה שמן ל-8 ימים. אבא אכל 3 סופגניות בלילה, אריאל ורואי סובבו 4 סביבונים, והלל הדליקה נרות. כמה ימים הספיק כד השמן בבית המקדש?',
+                options: [
+                    { text: '🕯️ 8 ימים שלמים! (נס פך השמן!)', correct: true },
+                    { text: '🍩 3 ימים כי אבא אכל את השמן', correct: false, funny: 'אבא אכל סופגניות, לא את השמן של המקדש! נסו שוב!' },
+                    { text: '💯 100 ימים', correct: false, funny: 'הגזמתם קצת! נסו שוב!' },
+                    { text: '1️⃣ רק יום אחד', correct: false, funny: 'ליום אחד היה שמן בהתחלה, אבל קרה נס! נסו שוב!' }
+                ],
+                pos: { x: -16, y: 7.0, z: -10 },
+                color: 0xf472b6
+            },
+            {
+                id: 3,
+                memberIdx: 3,
+                badge: 'התחנה של אמא 👩🏻',
+                emoji: '✨🧹',
+                title: 'חידת ההדלקה ואבקת הסוכר!',
+                missionTitle: 'שלב 4: אתגר האור של אמא! ✨',
+                missionDesc: 'השתמשו במקפצה הסגולה כדי להגיע אל מרפסת האור של אמא!',
+                question: 'הגיע הזמן להדליק חנוכייה! איך קוראים לנר המיוחד שעומד גבוה יותר או בצד, ושבעזרתו מדליקים את כל שאר הנרות?',
+                options: [
+                    { text: '🕯️ השַׁמָּשׁ!', correct: true },
+                    { text: '🧹 המטאטא של אבקת הסוכר', correct: false, funny: 'המטאטא חשוב מאוד אחרי הסופגניות, אבל הוא לא מדליק נרות! נסו שוב!' },
+                    { text: '🔦 הפנס של הטלפון של אבא', correct: false, funny: 'מודרני מאוד, אבל בחנוכייה יש שמש! נסו שוב!' },
+                    { text: '🎈 בלון יום הולדת', correct: false, funny: 'פוף! בלון יתפוצץ ליד אש! נסו שוב!' }
+                ],
+                pos: { x: 16, y: 9.0, z: -10 },
+                color: 0xc084fc
+            },
+            {
+                id: 4,
+                memberIdx: 4,
+                badge: 'התחנה של אבא 👨🏻',
+                emoji: '🕎🚀',
+                title: 'מקפצת-העל אל פסגת החנוכייה!',
+                missionTitle: 'שלב 5: פסגת החנוכייה של אבא! 🕎',
+                missionDesc: 'קפצו על מקפצת הזהב המרכזית אל ראש החנוכייה הענקית!',
+                question: 'שאלת הגמר הגדולה של אבא! כשכל 8 הנרות + השמש דולקים ביום השמיני של חנוכה, כמה נרות סך הכל דולקים בחנוכייה?',
+                options: [
+                    { text: '🔥 9 נרות (8 נרות + השמש!)', correct: true },
+                    { text: '8️⃣ 8 נרות (השמש יצא להפסקת קפה)', correct: false, funny: 'השמש לא יצא להפסקת קפה! תספרו גם אותו! נסו שוב!' },
+                    { text: '🍩 20 סופגניות', correct: false, funny: 'אבא, תפסיק לחשוב על סופגניות ותספור נרות! נסו שוב!' },
+                    { text: '5️⃣ 5 נרות (כמו מספר האנשים במשפחה)', correct: false, funny: 'אנחנו באמת 5 אלופים, אבל בחנוכייה יש יותר! נסו שוב!' }
+                ],
+                pos: { x: 0, y: 12.5, z: -16 },
+                color: 0xfbbf24
+            }
+        ];
+
+        let currentStageIndex = 0;
+        let activeCharacterIdx = 0;
+        let gameCompleted = false;
+
+        // ==========================================
+        // 3. THREE.JS SCENE SETUP & WORLD BUILDING
+        // ==========================================
+        const canvas = document.getElementById('game-canvas');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x090e2b);
+        scene.fog = new THREE.FogExp2(0x090e2b, 0.014);
+
+        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 200);
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+        // Lights
+        const ambientLight = new THREE.AmbientLight(0x8ea8ff, 0.65);
+        scene.add(ambientLight);
+
+        const dirLight = new THREE.DirectionalLight(0xffedd5, 0.95);
+        dirLight.position.set(20, 35, 20);
+        dirLight.castShadow = true;
+        dirLight.shadow.mapSize.width = 1024;
+        dirLight.shadow.mapSize.height = 1024;
+        dirLight.shadow.camera.near = 1;
+        dirLight.shadow.camera.far = 90;
+        const d = 30;
+        dirLight.shadow.camera.left = -d;
+        dirLight.shadow.camera.right = d;
+        dirLight.shadow.camera.top = d;
+        dirLight.shadow.camera.bottom = -d;
+        scene.add(dirLight);
+
+        const menorahGlowLight = new THREE.PointLight(0xffaa00, 1.5, 45);
+        menorahGlowLight.position.set(0, 14, -16);
+        scene.add(menorahGlowLight);
+
+        // Collision & Interactive Arrays
+        const platforms = []; // { mesh, minX, maxX, minZ, maxZ, topY }
+        const trampolines = []; // { mesh, x, y, z, radius, bounceVel, color }
+        const coins = []; // { mesh, collected }
+        const animatedProps = []; // Dreidels, sufganiyot, particles
+        const menorahFlames = []; // 9 flames (8 candles + shamash)
+
+        function addPlatform(x, y, z, w, h, d, colorHex, emissiveHex = 0x000000) {
+            const geo = new THREE.BoxGeometry(w, h, d);
+            const mat = new THREE.MeshStandardMaterial({
+                color: colorHex,
+                emissive: emissiveHex,
+                emissiveIntensity: 0.25,
+                roughness: 0.35,
+                metalness: 0.2
+            });
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.position.set(x, y, z);
+            mesh.receiveShadow = true;
+            mesh.castShadow = true;
+            scene.add(mesh);
+
+            // Glowing border trim
+            const edges = new THREE.EdgesGeometry(geo);
+            const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.5 }));
+            mesh.add(line);
+
+            platforms.push({
+                mesh,
+                minX: x - w / 2,
+                maxX: x + w / 2,
+                minZ: z - d / 2,
+                maxZ: z + d / 2,
+                topY: y + h / 2
+            });
+            return mesh;
+        }
+
+        function addTrampoline(x, y, z, radius, bounceVel, colorHex) {
+            const group = new THREE.Group();
+            group.position.set(x, y, z);
+
+            // Base ring
+            const baseGeo = new THREE.CylinderGeometry(radius * 1.1, radius * 1.2, 0.35, 24);
+            const baseMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7, roughness: 0.2 });
+            const base = new THREE.Mesh(baseGeo, baseMat);
+            group.add(base);
+
+            // Bouncy glowing pad
+            const padGeo = new THREE.CylinderGeometry(radius * 0.92, radius * 0.92, 0.45, 24);
+            const padMat = new THREE.MeshStandardMaterial({
+                color: colorHex,
+                emissive: colorHex,
+                emissiveIntensity: 0.65,
+                roughness: 0.2
+            });
+            const pad = new THREE.Mesh(padGeo, padMat);
+            pad.position.y = 0.15;
+            group.add(pad);
+
+            // Upward floating ring indicator
+            const ringGeo = new THREE.TorusGeometry(radius * 0.75, 0.08, 12, 24);
+            const ringMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+            const ring = new THREE.Mesh(ringGeo, ringMat);
+            ring.rotation.x = Math.PI / 2;
+            ring.position.y = 0.7;
+            group.add(ring);
+
+            scene.add(group);
+            trampolines.push({ group, pad, ring, x, y: y + 0.35, z, radius, bounceVel, baseY: y });
+        }
+
+        // --- Build Main Arena Floor ---
+        addPlatform(0, -0.5, 0, 48, 1, 48, 0x172554, 0x1e3a8a);
+
+        // Decorative Hanukkah Star / Hexagon pattern on floor
+        const floorRingGeo = new THREE.RingGeometry(6, 6.6, 32);
+        const floorRingMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide });
+        const floorRing = new THREE.Mesh(floorRingGeo, floorRingMat);
+        floorRing.rotation.x = -Math.PI / 2;
+        floorRing.position.y = 0.02;
+        scene.add(floorRing);
+
+        // --- Stage 1 Course (Roee - Cyan Sufganiyot Jump) ---
+        addTrampoline(-8, 0, 8, 1.8, 15.5, 0x38bdf8);
+        addPlatform(-14, 2.0, 10, 7, 1, 7, 0x0284c7, 0x38bdf8);
+
+        // --- Stage 2 Course (Ariel - Green Dreidel Bridge) ---
+        addPlatform(7, 1.2, 10, 3.5, 0.6, 3.5, 0x059669, 0x34d399);
+        addPlatform(11, 2.6, 10, 3.5, 0.6, 3.5, 0x059669, 0x34d399);
+        addTrampoline(11, 2.9, 6, 1.5, 14.0, 0x34d399);
+        addPlatform(15, 4.0, 10, 7, 1, 7, 0x047857, 0x34d399);
+
+        // --- Stage 3 Course (Hillel - Pink Oil Jug High Platforms) ---
+        addTrampoline(-9, 0, -4, 1.7, 17.5, 0xf472b6);
+        addPlatform(-12, 4.2, -7, 4.5, 0.8, 4.5, 0xdb2777, 0xf472b6);
+        addTrampoline(-12, 4.6, -7, 1.5, 15.5, 0xf472b6);
+        addPlatform(-16, 6.5, -10, 7, 1, 7, 0xbe185d, 0xf472b6);
+
+        // --- Stage 4 Course (Mom - Purple Light Terrace) ---
+        addTrampoline(9, 0, -4, 1.7, 18.0, 0xc084fc);
+        addPlatform(12, 5.0, -7, 4.5, 0.8, 4.5, 0x7e22ce, 0xc084fc);
+        addTrampoline(12, 5.4, -7, 1.5, 17.0, 0xc084fc);
+        addPlatform(16, 8.5, -10, 7, 1, 7, 0x6b21a8, 0xc084fc);
+
+        // --- Stage 5 Course (Dad - Giant Golden Hanukkiah Summit) ---
+        addTrampoline(0, 0, -5, 2.2, 22.5, 0xfbbf24);
+        addPlatform(0, 6.5, -10, 5.5, 0.8, 5.5, 0xd97706, 0xfbbf24);
+        addTrampoline(0, 6.9, -10, 1.9, 21.0, 0xfbbf24);
+        addPlatform(0, 12.0, -16, 11, 1.2, 8, 0xb45309, 0xfbbf24);
+
+        // --- Giant 3D Hanukkiah on Stage 5 Platform ---
+        function buildGiantHanukkiah() {
+            const hGroup = new THREE.Group();
+            hGroup.position.set(0, 12.6, -18.2);
+
+            const goldMat = new THREE.MeshStandardMaterial({
+                color: 0xfbbf24,
+                emissive: 0xd97706,
+                emissiveIntensity: 0.35,
+                metalness: 0.85,
+                roughness: 0.15
+            });
+
+            // Base & Central Stem
+            const base = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.8, 0.7, 24), goldMat);
+            hGroup.add(base);
+
+            const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 5.5, 16), goldMat);
+            stem.position.y = 2.75;
+            hGroup.add(stem);
+
+            // 8 Branches + 1 Shamash in center
+            const xOffsets = [-4.2, -3.15, -2.1, -1.05, 0, 1.05, 2.1, 3.15, 4.2];
+            const candleColors = [0x38bdf8, 0x34d399, 0xf472b6, 0xc084fc, 0xfef08a, 0x38bdf8, 0x34d399, 0xf472b6, 0xfbbf24];
+
+            xOffsets.forEach((xPos, i) => {
+                const isShamash = (i === 4);
+                const armHeight = isShamash ? 5.6 : 4.5;
+
+                if (!isShamash) {
+                    const arm = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(xPos), 0.32, 0.32), goldMat);
+                    arm.position.set(xPos / 2, 3.2, 0);
+                    hGroup.add(arm);
+
+                    const riser = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 1.3, 12), goldMat);
+                    riser.position.set(xPos, 3.85, 0);
+                    hGroup.add(riser);
+                }
+
+                // Candle Cup
+                const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.25, 0.4, 16), goldMat);
+                cup.position.set(xPos, armHeight, 0);
+                hGroup.add(cup);
+
+                // Wax Candle
+                const candleMat = new THREE.MeshStandardMaterial({ color: candleColors[i], roughness: 0.3 });
+                const candle = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 1.4, 16), candleMat);
+                candle.position.set(xPos, armHeight + 0.85, 0);
+                hGroup.add(candle);
+
+                // Flame (Hidden initially until stages are solved!)
+                const flameGeo = new THREE.ConeGeometry(0.24, 0.75, 16);
+                const flameMat = new THREE.MeshBasicMaterial({ color: 0xffdd00 });
+                const flame = new THREE.Mesh(flameGeo, flameMat);
+                flame.position.set(xPos, armHeight + 1.9, 0);
+                flame.visible = false;
+                hGroup.add(flame);
+                menorahFlames.push(flame);
+            });
+
+            scene.add(hGroup);
+        }
+        buildGiantHanukkiah();
+
+        // --- Stage Portals (Glowing Rings on each stage platform) ---
+        const portalMeshes = [];
+        stages.forEach((st, idx) => {
+            const pGroup = new THREE.Group();
+            pGroup.position.set(st.pos.x, st.pos.y, st.pos.z);
+
+            const torusGeo = new THREE.TorusGeometry(1.6, 0.16, 16, 32);
+            const torusMat = new THREE.MeshStandardMaterial({
+                color: st.color,
+                emissive: st.color,
+                emissiveIntensity: 0.8
+            });
+            const torus = new THREE.Mesh(torusGeo, torusMat);
+            torus.rotation.x = Math.PI / 2;
+            pGroup.add(torus);
+
+            // Floating crystal/star above portal
+            const gemGeo = new THREE.OctahedronGeometry(0.75, 0);
+            const gemMat = new THREE.MeshStandardMaterial({
+                color: 0xffffff,
+                emissive: st.color,
+                emissiveIntensity: 0.9,
+                roughness: 0.1
+            });
+            const gem = new THREE.Mesh(gemGeo, gemMat);
+            gem.position.y = 1.6;
+            pGroup.add(gem);
+
+            scene.add(pGroup);
+            portalMeshes.push({ group: pGroup, torus, gem, stageIdx: idx });
+        });
+
+        // --- Decorative Giant Floating Dreidels & Sufganiyot ---
+        function createDecorativeDreidel(x, y, z, scale, color) {
+            const dGroup = new THREE.Group();
+            dGroup.position.set(x, y, z);
+
+            const bodyMat = new THREE.MeshStandardMaterial({
+                color: color,
+                emissive: color,
+                emissiveIntensity: 0.25,
+                roughness: 0.25,
+                metalness: 0.4
+            });
+            const goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.8, roughness: 0.2 });
+
+            const cube = new THREE.Mesh(new THREE.BoxGeometry(1.6 * scale, 1.6 * scale, 1.6 * scale), bodyMat);
+            dGroup.add(cube);
+
+            const tip = new THREE.Mesh(new THREE.ConeGeometry(1.1 * scale, 1.2 * scale, 4), goldMat);
+            tip.rotation.x = Math.PI;
+            tip.rotation.y = Math.PI / 4;
+            tip.position.y = -1.4 * scale;
+            dGroup.add(tip);
+
+            const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.25 * scale, 0.25 * scale, 1.1 * scale, 12), goldMat);
+            handle.position.y = 1.3 * scale;
+            dGroup.add(handle);
+
+            scene.add(dGroup);
+            animatedProps.push({ mesh: dGroup, baseY: y, speed: 1.5 + Math.random(), rotSpeed: 0.02 + Math.random() * 0.02 });
+        }
+
+        function createGiantSufganiya(x, y, z, scale) {
+            const sGroup = new THREE.Group();
+            sGroup.position.set(x, y, z);
+
+            // Dough
+            const doughMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.6 });
+            const dough = new THREE.Mesh(new THREE.SphereGeometry(1.4 * scale, 24, 16), doughMat);
+            dough.scale.set(1.2, 0.72, 1.2);
+            sGroup.add(dough);
+
+            // Powdered sugar top
+            const sugarMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 });
+            const sugar = new THREE.Mesh(new THREE.SphereGeometry(1.25 * scale, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.45), sugarMat);
+            sugar.scale.set(1.22, 0.75, 1.22);
+            sugar.position.y = 0.06 * scale;
+            sGroup.add(sugar);
+
+            // Red jelly dollop on top
+            const jellyMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x991b1b, emissiveIntensity: 0.4, roughness: 0.1 });
+            const jelly = new THREE.Mesh(new THREE.SphereGeometry(0.38 * scale, 16, 16), jellyMat);
+            jelly.position.y = 1.02 * scale;
+            sGroup.add(jelly);
+
+            scene.add(sGroup);
+            animatedProps.push({ mesh: sGroup, baseY: y, speed: 1.2, rotSpeed: 0.01 });
+        }
+
+        createDecorativeDreidel(-19, 6, 15, 1.3, 0x3b82f6);
+        createDecorativeDreidel(19, 8, 15, 1.3, 0x10b981);
+        createDecorativeDreidel(-20, 12, -16, 1.4, 0xec4899);
+        createDecorativeDreidel(20, 14, -16, 1.4, 0xa855f7);
+
+        createGiantSufganiya(-14, 5.2, 12.2, 0.95);
+        createGiantSufganiya(15, 7.2, 12.2, 0.95);
+        createGiantSufganiya(0, 3.2, 16, 1.2);
+
+        // --- Collectible Chocolate Hanukkah Gelt Coins ---
+        const coinCoords = [
+            [-4, 1.2, 4], [-8, 4.5, 8], [-11, 5.5, 9],
+            [4, 1.2, 4], [7, 2.5, 10], [11, 4.0, 10],
+            [-5, 1.2, -2], [-9, 6.0, -4], [-12, 8.0, -7],
+            [5, 1.2, -2], [9, 6.5, -4], [12, 9.5, -7],
+            [0, 5.5, -5], [0, 11.0, -10]
+        ];
+        const coinGeo = new THREE.CylinderGeometry(0.55, 0.55, 0.16, 20);
+        const coinMat = new THREE.MeshStandardMaterial({
+            color: 0xfacc15,
+            emissive: 0xca8a04,
+            emissiveIntensity: 0.4,
+            metalness: 0.9,
+            roughness: 0.15
+        });
+
+        coinCoords.forEach(([cx, cy, cz]) => {
+            const cMesh = new THREE.Mesh(coinGeo, coinMat);
+            cMesh.rotation.x = Math.PI / 2;
+            cMesh.position.set(cx, cy, cz);
+            scene.add(cMesh);
+            coins.push({ mesh: cMesh, collected: false, baseY: cy });
+        });
+
+        // --- Sparkling Star Particles ---
+        const starCount = 350;
+        const starGeo = new THREE.BufferGeometry();
+        const starPositions = new Float32Array(starCount * 3);
+        for (let i = 0; i < starCount * 3; i += 3) {
+            starPositions[i] = (Math.random() - 0.5) * 90;
+            starPositions[i + 1] = Math.random() * 45 + 2;
+            starPositions[i + 2] = (Math.random() - 0.5) * 90;
+        }
+        starGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+        const starMat = new THREE.PointsMaterial({ color: 0xfef08a, size: 0.45, transparent: true, opacity: 0.85 });
+        const starField = new THREE.Points(starGeo, starMat);
+        scene.add(starField);
+
+        // ==========================================
+        // 4. PLAYER CHARACTER 3D AVATAR & PHYSICS
+        // ==========================================
+        const playerGroup = new THREE.Group();
+        playerGroup.position.set(0, 1, 6);
+        scene.add(playerGroup);
+
+        // Cute Dreidel-Hero Body
+        const bodyMat = new THREE.MeshStandardMaterial({ color: familyMembers[0].color, roughness: 0.3, metalness: 0.2 });
+        const playerBody = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.5, 1.2, 20), bodyMat);
+        playerBody.position.y = 0.8;
+        playerBody.castShadow = true;
+        playerGroup.add(playerBody);
+
+        // Head
+        const headMat = new THREE.MeshStandardMaterial({ color: 0xffedd5, roughness: 0.4 });
+        const playerHead = new THREE.Mesh(new THREE.SphereGeometry(0.52, 20, 20), headMat);
+        playerHead.position.y = 1.75;
+        playerHead.castShadow = true;
+        playerGroup.add(playerHead);
+
+        // Glowing Dreidel Crown / Hat
+        const hatMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xd97706, emissiveIntensity: 0.4 });
+        const playerHat = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.65, 6), hatMat);
+        playerHat.position.y = 2.4;
+        playerGroup.add(playerHat);
+
+        // Eyes
+        const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+        const leftEye = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), eyeMat);
+        leftEye.position.set(-0.18, 1.8, 0.45);
+        const rightEye = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), eyeMat);
+        rightEye.position.set(0.18, 1.8, 0.45);
+        playerGroup.add(leftEye, rightEye);
+
+        const playerState = {
+            vx: 0,
+            vy: 0,
+            vz: 0,
+            onGround: false,
+            speed: 11.5,
+            jumpForce: 11.5,
+            gravity: -28.0
+        };
+
+        function selectCharacter(idx) {
+            activeCharacterIdx = idx;
+            const member = familyMembers[idx];
+            bodyMat.color.setHex(member.color);
+            playerGroup.scale.setScalar(member.scale);
+
+            document.querySelectorAll('.char-btn').forEach((btn, i) => {
+                if (i === idx) {
+                    btn.className = 'char-btn px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-black flex items-center gap-1 bg-amber-400 text-slate-950 shadow-lg scale-105 transition';
+                } else {
+                    btn.className = 'char-btn px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1 bg-slate-800/80 hover:bg-slate-700 text-white transition';
+                }
+            });
+
+            showToast(`${member.emoji} עכשיו משחק/ת: ${member.name} (${member.age})!`);
+        }
+
+        function resetPlayerPosition() {
+            playerGroup.position.set(0, 1.5, 6);
+            playerState.vx = 0;
+            playerState.vy = 0;
+            playerState.vz = 0;
+            showToast('חזרתם למרכז הרחבה! 🏠');
+        }
+
+        // ==========================================
+        // 5. INPUT CONTROLS (KEYBOARD, TOUCH, CAMERA)
+        // ==========================================
+        const keys = { up: false, down: false, left: false, right: false };
+
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'ArrowUp' || e.code === 'KeyW') keys.up = true;
+            if (e.code === 'ArrowDown' || e.code === 'KeyS') keys.down = true;
+            if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+            if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+            if (e.code === 'Space') {
+                e.preventDefault();
+                triggerJump();
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            if (e.code === 'ArrowUp' || e.code === 'KeyW') keys.up = false;
+            if (e.code === 'ArrowDown' || e.code === 'KeyS') keys.down = false;
+            if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+            if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+        });
+
+        function bindTouchButton(id, keyName) {
+            const btn = document.getElementById(id);
+            const setTrue = (e) => { e.preventDefault(); initAudio(); keys[keyName] = true; };
+            const setFalse = (e) => { e.preventDefault(); keys[keyName] = false; };
+            btn.addEventListener('mousedown', setTrue);
+            btn.addEventListener('mouseup', setFalse);
+            btn.addEventListener('mouseleave', setFalse);
+            btn.addEventListener('touchstart', setTrue, { passive: false });
+            btn.addEventListener('touchend', setFalse, { passive: false });
+        }
+
+        bindTouchButton('btn-up', 'up');
+        bindTouchButton('btn-down', 'down');
+        bindTouchButton('btn-left', 'left');
+        bindTouchButton('btn-right', 'right');
+
+        const jumpBtn = document.getElementById('btn-jump');
+        jumpBtn.addEventListener('mousedown', (e) => { e.preventDefault(); triggerJump(); });
+        jumpBtn.addEventListener('touchstart', (e) => { e.preventDefault(); triggerJump(); }, { passive: false });
+
+        function triggerJump() {
+            if (playerState.onGround) {
+                playerState.vy = playerState.jumpForce;
+                playerState.onGround = false;
+                playJumpSound(false);
+            }
+        }
+
+        // Camera Orbit via Mouse/Touch Drag on Canvas
+        let cameraAngle = 0;
+        let cameraPitch = 0.42;
+        let isDraggingCam = false;
+        let prevPointerX = 0;
+        let prevPointerY = 0;
+
+        canvas.addEventListener('mousedown', (e) => {
+            isDraggingCam = true;
+            prevPointerX = e.clientX;
+            prevPointerY = e.clientY;
+        });
+        window.addEventListener('mouseup', () => isDraggingCam = false);
+        window.addEventListener('mousemove', (e) => {
+            if (!isDraggingCam) return;
+            const dx = e.clientX - prevPointerX;
+            const dy = e.clientY - prevPointerY;
+            cameraAngle -= dx * 0.007;
+            cameraPitch = Math.max(0.15, Math.min(1.1, cameraPitch + dy * 0.005));
+            prevPointerX = e.clientX;
+            prevPointerY = e.clientY;
+        });
+
+        canvas.addEventListener('touchstart', (e) => {
+            if (e.touches.length === 1) {
+                isDraggingCam = true;
+                prevPointerX = e.touches[0].clientX;
+                prevPointerY = e.touches[0].clientY;
+            }
+        }, { passive: true });
+        canvas.addEventListener('touchend', () => isDraggingCam = false);
+        canvas.addEventListener('touchmove', (e) => {
+            if (!isDraggingCam || e.touches.length !== 1) return;
+            const dx = e.touches[0].clientX - prevPointerX;
+            const dy = e.touches[0].clientY - prevPointerY;
+            cameraAngle -= dx * 0.008;
+            cameraPitch = Math.max(0.15, Math.min(1.1, cameraPitch + dy * 0.006));
+            prevPointerX = e.touches[0].clientX;
+            prevPointerY = e.touches[0].clientY;
+        }, { passive: true });
+
+        // ==========================================
+        // 6. UI, PUZZLES & STAGE PROGRESSION
+        // ==========================================
+        let toastTimeout = null;
+        function showToast(msg) {
+            const box = document.getElementById('toast-box');
+            const text = document.getElementById('toast-text');
+            text.textContent = msg;
+            box.style.opacity = '1';
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                box.style.opacity = '0';
+            }, 2600);
+        }
+
+        function startGame() {
+            initAudio();
+            document.getElementById('intro-modal').style.display = 'none';
+            toggleMusic();
+            updateMissionUI();
+            selectCharacter(0);
+        }
+
+        function updateMissionUI() {
+            if (currentStageIndex >= stages.length) {
+                document.getElementById('mission-title').textContent = '🎉 כל הנרות דולקים! חנוכה שמח! 🎉';
+                document.getElementById('mission-desc').textContent = 'כל הכבוד למשפחת האלופים! טיילו בחופשיות בעולם התלת-ממדי!';
+                return;
+            }
+            const st = stages[currentStageIndex];
+            document.getElementById('mission-title').textContent = st.missionTitle;
+            document.getElementById('mission-desc').textContent = st.missionDesc;
+            selectCharacter(st.memberIdx);
+        }
+
+        let activeModalStage = null;
+
+        function openCurrentStagePuzzle(stageIdx = currentStageIndex) {
+            if (stageIdx >= stages.length) return;
+            activeModalStage = stages[stageIdx];
+            const modal = document.getElementById('puzzle-modal');
+            document.getElementById('puzzle-badge').textContent = activeModalStage.badge;
+            document.getElementById('puzzle-emoji').textContent = activeModalStage.emoji;
+            document.getElementById('puzzle-title').textContent = activeModalStage.title;
+            document.getElementById('puzzle-question').textContent = activeModalStage.question;
+            document.getElementById('puzzle-feedback').textContent = '';
+
+            const optionsContainer = document.getElementById('puzzle-options');
+            optionsContainer.innerHTML = '';
+
+            activeModalStage.options.forEach((opt) => {
+                const btn = document.createElement('button');
+                btn.className = 'btn-3d p-3.5 rounded-2xl bg-slate-800/90 hover:bg-slate-700 border-2 border-amber-400/40 text-white font-bold text-sm sm:text-base transition text-right flex items-center justify-between';
+                btn.innerHTML = `<span>${opt.text}</span>`;
+                btn.onclick = () => handleAnswer(opt, btn);
+                optionsContainer.appendChild(btn);
+            });
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closePuzzleModal() {
+            const modal = document.getElementById('puzzle-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function handleAnswer(opt, btnElement) {
+            const feedback = document.getElementById('puzzle-feedback');
+            if (opt.correct) {
+                playSuccessSound();
+                btnElement.classList.remove('bg-slate-800/90', 'border-amber-400/40');
+                btnElement.classList.add('bg-emerald-500', 'text-slate-950', 'border-white');
+                feedback.className = 'min-h-[28px] text-base sm:text-lg font-black text-emerald-300';
+                feedback.textContent = '🎉 יש!! תשובה נכונה! מדליקים נר בחנוכייה! 🕯️';
+
+                setTimeout(() => {
+                    closePuzzleModal();
+                    completeStage(activeModalStage.id);
+                }, 1100);
+            } else {
+                playWrongSound();
+                btnElement.classList.add('bg-rose-900/80', 'border-rose-400');
+                feedback.className = 'min-h-[28px] text-sm sm:text-base font-bold text-rose-300';
+                feedback.textContent = opt.funny || 'אופס! נסו שוב! 😉';
+            }
+        }
+
+        function completeStage(stageId) {
+            if (stageId !== currentStageIndex) return;
+
+            // Light up HUD candle icon
+            const icon = document.getElementById(`candle-icon-${stageId}`);
+            if (icon) {
+                icon.classList.remove('opacity-30');
+                icon.classList.add('scale-125', 'drop-shadow-[0_0_8px_rgba(251,191,36,1)]');
+            }
+
+            // Light up 3D Hanukkiah flames progressively!
+            if (stageId === 0) { menorahFlames[4].visible = true; menorahFlames[0].visible = true; } // Shamash + Candle 1
+            if (stageId === 1) { menorahFlames[1].visible = true; menorahFlames[2].visible = true; }
+            if (stageId === 2) { menorahFlames[3].visible = true; menorahFlames[5].visible = true; }
+            if (stageId === 3) { menorahFlames[6].visible = true; menorahFlames[7].visible = true; }
+            if (stageId === 4) { menorahFlames[8].visible = true; }
+
+            currentStageIndex++;
+
+            if (currentStageIndex >= stages.length) {
+                gameCompleted = true;
+                menorahGlowLight.intensity = 4.0;
+                updateMissionUI();
+                triggerGrandCelebration();
+            } else {
+                showToast(`🕯️ כל הכבוד! עוברים לתחנה הבאה!`);
+                updateMissionUI();
+            }
+        }
+
+        function triggerGrandCelebration() {
+            playSuccessSound();
+            setTimeout(playSuccessSound, 500);
+            const vModal = document.getElementById('victory-modal');
+            vModal.classList.remove('hidden');
+            vModal.classList.add('flex');
+        }
+
+        function closeVictoryModal() {
+            const vModal = document.getElementById('victory-modal');
+            vModal.classList.add('hidden');
+            vModal.classList.remove('flex');
+        }
+
+        function resetFullGame() {
+            currentStageIndex = 0;
+            gameCompleted = false;
+            menorahFlames.forEach(f => f.visible = false);
+            for (let i = 0; i < 5; i++) {
+                const icon = document.getElementById(`candle-icon-${i}`);
+                icon.classList.add('opacity-30');
+                icon.classList.remove('scale-125');
+            }
+            coins.forEach(c => { c.collected = false; c.mesh.visible = true; });
+            closeVictoryModal();
+            resetPlayerPosition();
+            updateMissionUI();
+        }
+
+        // ==========================================
+        // 7. MAIN ANIMATION & PHYSICS LOOP
+        // ==========================================
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = Math.min(clock.getDelta(), 0.05);
+            const elapsed = clock.getElapsedTime();
+
+            // 1. Player Movement relative to Camera Angle
+            let moveForward = 0;
+            let moveRight = 0;
+            if (keys.up) moveForward += 1;
+            if (keys.down) moveForward -= 1;
+            if (keys.right) moveRight += 1;
+            if (keys.left) moveRight -= 1;
+
+            if (moveForward !== 0 || moveRight !== 0) {
+                const len = Math.hypot(moveForward, moveRight);
+                moveForward /= len;
+                moveRight /= len;
+
+                const sinA = Math.sin(cameraAngle);
+                const cosA = Math.cos(cameraAngle);
+
+                const worldVX = (-sinA * moveForward + cosA * moveRight) * playerState.speed;
+                const worldVZ = (-cosA * moveForward - sinA * moveRight) * playerState.speed;
+
+                playerState.vx = worldVX;
+                playerState.vz = worldVZ;
+
+                // Smoothly rotate player to face movement direction
+                const targetRot = Math.atan2(worldVX, worldVZ);
+                playerGroup.rotation.y = targetRot;
+            } else {
+                playerState.vx *= 0.82;
+                playerState.vz *= 0.82;
+            }
+
+            // Apply Gravity
+            playerState.vy += playerState.gravity * dt;
+
+            // Next Position
+            let nextX = playerGroup.position.x + playerState.vx * dt;
+            let nextY = playerGroup.position.y + playerState.vy * dt;
+            let nextZ = playerGroup.position.z + playerState.vz * dt;
+
+            // Keep inside outer arena bounds
+            nextX = Math.max(-23, Math.min(23, nextX));
+            nextZ = Math.max(-23, Math.min(23, nextZ));
+
+            // Platform Landing Collision
+            playerState.onGround = false;
+            const prevY = playerGroup.position.y;
+
+            for (let i = 0; i < platforms.length; i++) {
+                const p = platforms[i];
+                if (nextX >= p.minX - 0.45 && nextX <= p.maxX + 0.45 &&
+                    nextZ >= p.minZ - 0.45 && nextZ <= p.maxZ + 0.45) {
+                    if (playerState.vy <= 0 && prevY >= p.topY - 0.25 && nextY <= p.topY) {
+                        nextY = p.topY;
+                        playerState.vy = 0;
+                        playerState.onGround = true;
+                        break;
+                    }
+                }
+            }
+
+            // Fall Respawn Safety Net
+            if (nextY < -8) {
+                nextX = 0;
+                nextY = 2;
+                nextZ = 6;
+                playerState.vy = 0;
+                showToast('אופס! קפצתם רחוק מדי, חוזרים לרחבה! 🪂');
+            }
+
+            playerGroup.position.set(nextX, nextY, nextZ);
+
+            // 2. Trampolines (מקפצות!) Collision & Animation
+            trampolines.forEach((tr, idx) => {
+                // Animate floating ring
+                tr.ring.position.y = 0.6 + Math.sin(elapsed * 4 + idx) * 0.25;
+                tr.pad.scale.y = 1 + Math.sin(elapsed * 6 + idx) * 0.08;
+
+                const distXZ = Math.hypot(playerGroup.position.x - tr.x, playerGroup.position.z - tr.z);
+                const distY = Math.abs(playerGroup.position.y - tr.y);
+
+                if (distXZ < tr.radius && distY < 1.1 && playerState.vy <= 2) {
+                    playerState.vy = tr.bounceVel;
+                    playerState.onGround = false;
+                    playJumpSound(true);
+                    showToast('בוינג!! מקפצת-על! 🚀✨');
+                }
+            });
+
+            // 3. Stage Portals Proximity Check
+            let nearActivePortal = false;
+            portalMeshes.forEach((pm) => {
+                pm.gem.rotation.y += 0.03;
+                pm.gem.position.y = 1.6 + Math.sin(elapsed * 3 + pm.stageIdx) * 0.25;
+
+                // Highlight active stage portal
+                if (pm.stageIdx === currentStageIndex) {
+                    const pulse = 1 + Math.sin(elapsed * 6) * 0.15;
+                    pm.torus.scale.set(pulse, pulse, 1);
+
+                    const d = playerGroup.position.distanceTo(pm.group.position);
+                    if (d < 2.6) {
+                        nearActivePortal = true;
+                    }
+                } else if (pm.stageIdx < currentStageIndex) {
+                    pm.torus.material.color.setHex(0x10b981);
+                    pm.torus.material.emissive.setHex(0x10b981);
+                }
+            });
+
+            const promptEl = document.getElementById('portal-prompt');
+            if (nearActivePortal && currentStageIndex < stages.length) {
+                promptEl.classList.remove('hidden');
+                document.getElementById('portal-prompt-text').textContent =
+                    `פגשתם את התחנה של ${familyMembers[stages[currentStageIndex].memberIdx].name}! לחצו לחידה!`;
+            } else {
+                promptEl.classList.add('hidden');
+            }
+
+            // 4. Coins Collection
+            coins.forEach((c) => {
+                if (c.collected) return;
+                c.mesh.rotation.z += 0.04;
+                c.mesh.position.y = c.baseY + Math.sin(elapsed * 3 + c.baseY) * 0.18;
+
+                if (playerGroup.position.distanceTo(c.mesh.position) < 1.5) {
+                    c.collected = true;
+                    c.mesh.visible = false;
+                    playCoinSound();
+                    showToast('🪙 מצאתם מטבע שוקולד של חנוכה!');
+                }
+            });
+
+            // 5. Animate Dreidels, Sufganiyot, Flames & Stars
+            animatedProps.forEach((prop) => {
+                prop.mesh.rotation.y += prop.rotSpeed;
+                prop.mesh.position.y = prop.baseY + Math.sin(elapsed * prop.speed) * 0.45;
+            });
+
+            menorahFlames.forEach((flame, idx) => {
+                if (flame.visible) {
+                    const flicker = 0.9 + Math.sin(elapsed * 15 + idx * 2) * 0.2;
+                    flame.scale.set(flicker, flicker * 1.15, flicker);
+                }
+            });
+
+            starField.rotation.y += 0.0008;
+
+            // 6. Smooth Follow Camera
+            const camDist = 11.5;
+            const targetCamX = playerGroup.position.x + Math.sin(cameraAngle) * camDist * Math.cos(cameraPitch);
+            const targetCamY = playerGroup.position.y + Math.sin(cameraPitch) * camDist + 2.2;
+            const targetCamZ = playerGroup.position.z + Math.cos(cameraAngle) * camDist * Math.cos(cameraPitch);
+
+            camera.position.lerp(new THREE.Vector3(targetCamX, targetCamY, targetCamZ), 0.12);
+            camera.lookAt(playerGroup.position.x, playerGroup.position.y + 1.4, playerGroup.position.z);
+
+            renderer.render(scene, camera);
+        }
+
+        // Responsive Resize Handler
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        window.__start = function () {
+            animate();
+        };
+    </script>
+
+<script>(function(){var s=function(){if(window.__started)return;window.__started=1;window.__start&&window.__start()};if(document.readyState!=="loading")setTimeout(s,0);else document.addEventListener("DOMContentLoaded",s);window.addEventListener("load",s)})()</script>
+
+<a id="club-back" href="../index.html#products-shelf" style="position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:2147483647;background:#fff;color:#1d2433;border:2px solid #cfe0f0;border-radius:999px;padding:8px 18px;font:600 15px/1.2 Arial,sans-serif;text-decoration:none;direction:rtl;box-shadow:0 3px 0 #cfe0f0">→ חזרה לאתר החוג</a>
+<script>if (window.top !== window) document.getElementById("club-back").remove();</script>
+</body>
+</html>

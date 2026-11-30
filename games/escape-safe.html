@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>חדר בריחה: תעלומת הכספת של משפחת סטיל</title>
+    <!-- טעינת Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- טעינת גופן עברי ידידותי וברור (Rubik) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Rubik', sans-serif;
+            background: radial-gradient(circle at top right, #1e1b4b, #312e81, #0f172a);
+            color: #f8fafc;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* אנימציות מותאמות אישית למשחק */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+        .animate-float {
+            animation: float 3.5s ease-in-out infinite;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+        .animate-shake {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.92) translateY(12px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .animate-pop-in {
+            animation: popIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* אפקט כפתור תלת-ממדי */
+        .btn-3d {
+            transition: all 0.15s ease;
+            box-shadow: 0 5px 0 rgba(0, 0, 0, 0.35);
+        }
+        .btn-3d:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+        }
+
+        /* קנבס קונפטי */
+        #confetti-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 50;
+        }
+
+        /* עיצוב קלפי זיכרון/התאמה */
+        .shape-btn.selected {
+            ring: 4px;
+            transform: scale(1.06);
+            box-shadow: 0 0 20px rgba(250, 204, 21, 0.7);
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-between p-3 sm:p-6 selection:bg-amber-400 selection:text-slate-900">
+
+    <!-- קנבס קונפטי לחגיגת הניצחון -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- סרגל עליון: כותרת, התקדמות, וכפתור השתקה -->
+    <header class="w-full max-w-4xl bg-slate-900/80 backdrop-blur-md border border-indigo-400/30 rounded-2xl p-3 sm:p-4 shadow-xl mb-4 z-10">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-2xl shadow-lg">
+                    🔐
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-black text-amber-300 tracking-wide">תעלומת הכספת של משפחת סטיל</h1>
+                    <p class="text-xs sm:text-sm text-indigo-200">חדר בריחה משפחתי • שיתוף פעולה של כולם!</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-4">
+                <!-- מד התקדמות -->
+                <div id="progress-container" class="hidden flex items-center gap-1.5 bg-slate-800/90 px-3 py-1.5 rounded-xl border border-slate-700">
+                    <span class="text-xs text-slate-300 ml-1">מנעולים:</span>
+                    <span id="lock-dot-1" class="w-3.5 h-3.5 rounded-full bg-slate-600 transition-colors"></span>
+                    <span id="lock-dot-2" class="w-3.5 h-3.5 rounded-full bg-slate-600 transition-colors"></span>
+                    <span id="lock-dot-3" class="w-3.5 h-3.5 rounded-full bg-slate-600 transition-colors"></span>
+                    <span id="lock-dot-4" class="w-3.5 h-3.5 rounded-full bg-slate-600 transition-colors"></span>
+                </div>
+
+                <!-- כפתור סאונד -->
+                <button id="mute-btn" onclick="toggleMute()" title="הפעל/השתק צלילים"
+                    class="p-2.5 rounded-xl bg-indigo-800/70 hover:bg-indigo-700 text-amber-300 border border-indigo-500/40 transition cursor-pointer">
+                    🔊
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- תיבת הודעות צפה (במקום alert) -->
+    <div id="toast-box" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 hidden max-w-md w-[90%] rounded-2xl p-4 shadow-2xl border-2 text-center font-bold text-base sm:text-lg transition-all">
+    </div>
+
+    <!-- אזור המשחק המרכזי -->
+    <main id="game-container" class="w-full max-w-4xl flex-grow flex items-center justify-center my-2 z-10">
+        
+        <!-- ================= מסך פתיחה ================= -->
+        <section id="screen-intro" class="w-full bg-slate-900/85 backdrop-blur-md border-2 border-amber-400/40 rounded-3xl p-5 sm:p-8 shadow-2xl animate-pop-in text-center">
+            <div class="inline-block bg-amber-400/20 border border-amber-400/50 text-amber-300 px-4 py-1 rounded-full text-sm font-bold mb-3">
+                ✨ משימה סודית למשפחת סטיל ✨
+            </div>
+            
+            <h2 class="text-2xl sm:text-4xl font-black text-white mb-4 leading-tight">
+                הכספת המשפחתית ננעלה!<br>
+                <span class="text-amber-400">רק ביחד תוכלו לפתוח אותה</span>
+            </h2>
+
+            <p class="text-indigo-100 text-base sm:text-lg max-w-2xl mx-auto mb-6 leading-relaxed">
+                הבוקר גיליתם שבמרכז הסלון מונחת <strong class="text-amber-300">כספת הפלאים של משפחת סטיל</strong>. 
+                כדי לפתוח את 4 המנעולים שלה, כל אחד מבני המשפחה יצטרך לתרום מהכישרון המיוחד שלו!
+            </p>
+
+            <!-- כרטיסי גיבורי המשפחה -->
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 sm:gap-3 mb-7 text-right">
+                <div class="bg-gradient-to-b from-pink-500/20 to-slate-800/90 border border-pink-400/40 rounded-2xl p-3 text-center">
+                    <div class="text-3xl mb-1 animate-float">🧸</div>
+                    <div class="font-bold text-pink-300 text-base">צופיה</div>
+                    <div class="text-xs text-slate-300">בת 3 • בגן</div>
+                </div>
+                <div class="bg-gradient-to-b from-sky-500/20 to-slate-800/90 border border-sky-400/40 rounded-2xl p-3 text-center">
+                    <div class="text-3xl mb-1 animate-float" style="animation-delay: 0.4s;">🚀</div>
+                    <div class="font-bold text-sky-300 text-base">גבריאל</div>
+                    <div class="text-xs text-slate-300">בן 6 • כיתה א'4 הראל</div>
+                </div>
+                <div class="bg-gradient-to-b from-purple-500/20 to-slate-800/90 border border-purple-400/40 rounded-2xl p-3 text-center">
+                    <div class="text-3xl mb-1 animate-float" style="animation-delay: 0.8s;">🔍</div>
+                    <div class="font-bold text-purple-300 text-base">תמימה</div>
+                    <div class="text-xs text-slate-300">בת 10 • כיתה ד'1 הראל</div>
+                </div>
+                <div class="bg-gradient-to-b from-emerald-500/20 to-slate-800/90 border border-emerald-400/40 rounded-2xl p-3 text-center">
+                    <div class="text-3xl mb-1 animate-float" style="animation-delay: 1.2s;">🌟</div>
+                    <div class="font-bold text-emerald-300 text-base">אמא</div>
+                    <div class="text-xs text-slate-300">בת 38 • מובילת הצוות</div>
+                </div>
+                <div class="col-span-2 sm:col-span-1 bg-gradient-to-b from-amber-500/20 to-slate-800/90 border border-amber-400/40 rounded-2xl p-3 text-center">
+                    <div class="text-3xl mb-1 animate-float" style="animation-delay: 1.6s;">🧭</div>
+                    <div class="font-bold text-amber-300 text-base">אבא</div>
+                    <div class="text-xs text-slate-300">בן 42 • מומחה הצפנים</div>
+                </div>
+            </div>
+
+            <button onclick="startGame()"
+                class="btn-3d bg-gradient-to-r from-amber-400 via-orange-400 to-amber-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-black text-xl sm:text-2xl px-8 py-4 rounded-2xl cursor-pointer inline-flex items-center gap-3">
+                <span>מתחילים בהרפתקה!</span>
+                <span>🗝️</span>
+            </button>
+        </section>
+
+        <!-- ================= שלב 1: צופיה וגבריאל ================= -->
+        <section id="screen-stage-1" class="hidden w-full bg-slate-900/90 backdrop-blur-md border-2 border-sky-400/50 rounded-3xl p-5 sm:p-8 shadow-2xl animate-pop-in">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700 pb-4 mb-5">
+                <div class="flex items-center gap-3">
+                    <span class="bg-sky-500/20 text-sky-300 border border-sky-400/40 px-3 py-1 rounded-xl font-bold text-sm">מנעול 1 מתוך 4</span>
+                    <h2 class="text-xl sm:text-2xl font-black text-white">המשימה של צופיה וגבריאל 🎨</h2>
+                </div>
+                <button onclick="toggleHint(1)" class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/40 px-3 py-1.5 rounded-xl text-sm font-bold cursor-pointer">
+                    💡 צריכים רמז?
+                </button>
+            </div>
+
+            <!-- תיבת רמז -->
+            <div id="hint-1" class="hidden bg-amber-950/70 border border-amber-400/50 text-amber-200 p-3.5 rounded-2xl mb-5 text-sm sm:text-base">
+                <strong>💡 רמז לצופיה וגבריאל:</strong>
+                <ul class="list-disc list-inside mt-1 space-y-1">
+                    <li>צופיה בת <strong>3</strong> (מהגן) – היא צריכה לבחור בדיוק <strong>3 כוכבים צהובים</strong>!</li>
+                    <li>גבריאל לומד בכיתה <strong>א'4</strong> בבית ספר הראל – הוא צריך לבחור בדיוק <strong>4 תפוחים אדומים</strong>!</li>
+                </ul>
+            </div>
+
+            <div class="bg-indigo-950/60 border border-indigo-500/30 rounded-2xl p-4 mb-6 text-indigo-100 text-base sm:text-lg leading-relaxed">
+                <p class="mb-2">
+                    <strong class="text-pink-300">צופיה (בת 3, מהגן)</strong> ו<strong class="text-sky-300">גבריאל (בן 6, מכיתה א'4 בבית ספר הראל)</strong> ניגשים ראשונים לכספת!
+                </p>
+                <p>
+                    כדי לפתוח את המנעול הצבעוני, לחצו על האייקונים שלמטה כדי לאסוף:
+                    <br>⭐ <strong>כוכבים צהובים</strong> כמספר הגיל של צופיה
+                    <br>🍎 <strong>תפוחים אדומים</strong> כמספר הכיתה של גבריאל בהראל (א'<strong>?</strong>)
+                </p>
+            </div>
+
+            <!-- לוח בחירת אייקונים אינטראקטיבי -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+                <!-- אזור צופיה -->
+                <div class="bg-slate-800/90 border border-pink-400/40 rounded-2xl p-4 text-center">
+                    <div class="font-bold text-pink-300 text-lg mb-1">🧸 הסל של צופיה (בת 3)</div>
+                    <p class="text-xs text-slate-300 mb-3">לחצו להוספה או הסרה של כוכבים צהובים:</p>
+                    <div id="tzofia-stars" class="flex justify-center gap-2 mb-3 flex-wrap">
+                        <!-- ייווצר דינמית ב-JS -->
+                    </div>
+                    <div class="text-sm font-bold text-amber-300">נבחרו: <span id="star-count-display" class="text-xl">0</span> כוכבים</div>
+                </div>
+
+                <!-- אזור גבריאל -->
+                <div class="bg-slate-800/90 border border-sky-400/40 rounded-2xl p-4 text-center">
+                    <div class="font-bold text-sky-300 text-lg mb-1">🚀 התיק של גבריאל (א'4 הראל)</div>
+                    <p class="text-xs text-slate-300 mb-3">לחצו להוספה או הסרה של תפוחים אדומים:</p>
+                    <div id="gavriel-apples" class="flex justify-center gap-2 mb-3 flex-wrap">
+                        <!-- ייווצר דינמית ב-JS -->
+                    </div>
+                    <div class="text-sm font-bold text-rose-300">נבחרו: <span id="apple-count-display" class="text-xl">0</span> תפוחים</div>
+                </div>
+            </div>
+
+            <div class="text-center">
+                <button onclick="checkStage1()"
+                    class="btn-3d bg-gradient-to-r from-sky-400 to-indigo-500 hover:from-sky-300 hover:to-indigo-400 text-slate-950 font-black text-lg sm:text-xl px-8 py-3.5 rounded-2xl cursor-pointer">
+                    בדיקת המנעול של צופיה וגבריאל 🔓
+                </button>
+            </div>
+        </section>
+
+        <!-- ================= שלב 2: תמימה (כיתה ד'1 הראל) ================= -->
+        <section id="screen-stage-2" class="hidden w-full bg-slate-900/90 backdrop-blur-md border-2 border-purple-400/50 rounded-3xl p-5 sm:p-8 shadow-2xl animate-pop-in">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700 pb-4 mb-5">
+                <div class="flex items-center gap-3">
+                    <span class="bg-purple-500/20 text-purple-300 border border-purple-400/40 px-3 py-1 rounded-xl font-bold text-sm">מנעול 2 מתוך 4</span>
+                    <h2 class="text-xl sm:text-2xl font-black text-white">חידת הבלשית של תמימה 🔍</h2>
+                </div>
+                <button onclick="toggleHint(2)" class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/40 px-3 py-1.5 rounded-xl text-sm font-bold cursor-pointer">
+                    💡 צריכים רמז?
+                </button>
+            </div>
+
+            <!-- תיבת רמז -->
+            <div id="hint-2" class="hidden bg-amber-950/70 border border-amber-400/50 text-amber-200 p-3.5 rounded-2xl mb-5 text-sm sm:text-base">
+                <strong>💡 רמז לתמימה:</strong> תמימה בת <strong>10</strong> ולומדת בכיתה <strong>ד'1</strong> בבית ספר <strong>הראל</strong>.
+                <br>הגימטריה של האות <strong>ד'</strong> היא 4, ומספר הכיתה הוא <strong>1</strong>.
+                <br>נסו לחשב: גיל של תמימה (10) + מספר הכיתה (1) + שם בית הספר מתחיל באות ה' (5)... או פשוט עקבו אחרי שלושת הרמזים שעל המסך!
+            </div>
+
+            <div class="bg-purple-950/50 border border-purple-400/30 rounded-2xl p-4 mb-6 text-indigo-100 text-base sm:text-lg">
+                <p class="mb-2">
+                    כל הכבוד לצופיה וגבריאל! עכשיו תורה של <strong class="text-purple-300">תמימה (בת 10, תלמידת כיתה ד'1 בבית ספר הראל)</strong>.
+                </p>
+                <p>
+                    על דלת הכספת מופיעה חידת אותיות ומספרים מיוחדת לתלמידות כיתה ד'1. פצחי את הקוד בן <strong>3 הספרות</strong>:
+                </p>
+            </div>
+
+            <!-- 3 כרטיסי חידה לתמימה -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                <div class="bg-slate-800/90 border border-purple-400/30 rounded-2xl p-4">
+                    <div class="text-purple-300 font-black text-sm mb-1">ספרה ראשונה (מאות)</div>
+                    <p class="text-white text-sm sm:text-base">
+                        האות <strong>ד'</strong> (הכיתה של תמימה) היא האות ה-<strong>4</strong> באלף-בית. 
+                        כמה זה <span class="text-amber-300 font-bold">האות ד' + מספר הכיתה (1)</span>?
+                    </p>
+                </div>
+
+                <div class="bg-slate-800/90 border border-purple-400/30 rounded-2xl p-4">
+                    <div class="text-purple-300 font-black text-sm mb-1">ספרה שנייה (עשרות)</div>
+                    <p class="text-white text-sm sm:text-base">
+                        ספרו כמה אותיות יש בשם בית הספר של תמימה וגבריאל: 
+                        <span class="text-amber-300 font-bold">ה - ר - א - ל</span>.
+                    </p>
+                </div>
+
+                <div class="bg-slate-800/90 border border-purple-400/30 rounded-2xl p-4">
+                    <div class="text-purple-300 font-black text-sm mb-1">ספרה שלישית (אחדות)</div>
+                    <p class="text-white text-sm sm:text-base">
+                        תמימה בת <strong>10</strong>. אם מחסרים מהגיל שלה את הגיל של צופיה (<strong>3</strong>), איזו ספרה מקבלים?
+                    </p>
+                </div>
+            </div>
+
+            <!-- הזנת קוד 3 ספרות -->
+            <div class="flex flex-col items-center gap-4">
+                <label for="tamima-code" class="text-purple-200 font-bold text-base">הקלידו את הקוד שגילתה תמימה (3 ספרות):</label>
+                <input type="text" id="tamima-code" maxlength="3" inputmode="numeric" placeholder="_ _ _"
+                    class="w-44 text-center text-3xl font-black tracking-[0.4em] bg-slate-950 border-2 border-purple-400 rounded-2xl py-3 px-4 text-amber-300 focus:outline-none focus:ring-4 focus:ring-purple-500/40">
+                
+                <button onclick="checkStage2()"
+                    class="btn-3d bg-gradient-to-r from-purple-400 to-pink-500 hover:from-purple-300 hover:to-pink-400 text-slate-950 font-black text-lg sm:text-xl px-8 py-3.5 rounded-2xl cursor-pointer mt-2">
+                    פתיחת המנעול של תמימה 🗝️
+                </button>
+            </div>
+        </section>
+
+        <!-- ================= שלב 3: אמא (38) ואבא (42) ================= -->
+        <section id="screen-stage-3" class="hidden w-full bg-slate-900/90 backdrop-blur-md border-2 border-emerald-400/50 rounded-3xl p-5 sm:p-8 shadow-2xl animate-pop-in">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700 pb-4 mb-5">
+                <div class="flex items-center gap-3">
+                    <span class="bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 px-3 py-1 rounded-xl font-bold text-sm">מנעול 3 מתוך 4</span>
+                    <h2 class="text-xl sm:text-2xl font-black text-white">חדר הפיקוד של אמא ואבא 🧭</h2>
+                </div>
+                <button onclick="toggleHint(3)" class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/40 px-3 py-1.5 rounded-xl text-sm font-bold cursor-pointer">
+                    💡 צריכים רמז?
+                </button>
+            </div>
+
+            <!-- תיבת רמז -->
+            <div id="hint-3" class="hidden bg-amber-950/70 border border-amber-400/50 text-amber-200 p-3.5 rounded-2xl mb-5 text-sm sm:text-base">
+                <strong>💡 רמז לאמא (38) ואבא (42):</strong>
+                <br>1. סכום הגילאים של אמא ואבא: <span dir="ltr" class="font-bold">38 + 42 = 80</span>.
+                <br>2. סכום הגילאים של שלושת הילדים (תמימה 10 + גבריאל 6 + צופיה 3): <span dir="ltr" class="font-bold">10 + 6 + 3 = 19</span>.
+                <br>3. חברו את שני הסכומים ביחד: <span dir="ltr" class="font-bold">80 + 19 = ?</span>
+            </div>
+
+            <div class="bg-emerald-950/50 border border-emerald-400/30 rounded-2xl p-4 mb-6 text-indigo-100 text-base sm:text-lg">
+                <p class="mb-2">
+                    הגענו למנעול האבטחה הראשי! כאן <strong class="text-emerald-300">אמא (בת 38)</strong> ו<strong class="text-amber-300">אבא (בן 42)</strong> נכנסים לפעולה יחד עם הילדים.
+                </p>
+                <p>
+                    הכספת דורשת את <strong>"מספר העוצמה המשפחתי"</strong> – שהוא סכום הגילאים של <strong>כל חמשת בני משפחת סטיל</strong> ביחד!
+                </p>
+            </div>
+
+            <!-- תצוגת הגילאים לחישוב קל -->
+            <div class="flex flex-wrap justify-center items-center gap-2 sm:gap-3 bg-slate-800/80 border border-slate-700 rounded-2xl p-4 mb-6 text-center">
+                <div class="bg-emerald-500/20 border border-emerald-400/40 px-3 py-2 rounded-xl">
+                    <div class="text-xs text-emerald-200">אמא</div>
+                    <div class="text-xl font-black text-white">38</div>
+                </div>
+                <span class="text-xl font-bold text-amber-400">+</span>
+                <div class="bg-amber-500/20 border border-amber-400/40 px-3 py-2 rounded-xl">
+                    <div class="text-xs text-amber-200">אבא</div>
+                    <div class="text-xl font-black text-white">42</div>
+                </div>
+                <span class="text-xl font-bold text-amber-400">+</span>
+                <div class="bg-purple-500/20 border border-purple-400/40 px-3 py-2 rounded-xl">
+                    <div class="text-xs text-purple-200">תמימה</div>
+                    <div class="text-xl font-black text-white">10</div>
+                </div>
+                <span class="text-xl font-bold text-amber-400">+</span>
+                <div class="bg-sky-500/20 border border-sky-400/40 px-3 py-2 rounded-xl">
+                    <div class="text-xs text-sky-200">גבריאל</div>
+                    <div class="text-xl font-black text-white">6</div>
+                </div>
+                <span class="text-xl font-bold text-amber-400">+</span>
+                <div class="bg-pink-500/20 border border-pink-400/40 px-3 py-2 rounded-xl">
+                    <div class="text-xs text-pink-200">צופיה</div>
+                    <div class="text-xl font-black text-white">3</div>
+                </div>
+                <span class="text-2xl font-black text-amber-400">= ?</span>
+            </div>
+
+            <!-- לוח מקשים דיגיטלי -->
+            <div class="flex flex-col items-center gap-4">
+                <div id="parents-display" class="w-48 h-14 bg-slate-950 border-2 border-emerald-400 rounded-2xl flex items-center justify-center text-3xl font-black text-emerald-300 tracking-widest">
+                    --
+                </div>
+
+                <div class="grid grid-cols-3 gap-2.5 w-64">
+                    <button onclick="pressKey('1')" class="btn-3d bg-slate-800 hover:bg-slate-700 text-white font-bold text-xl py-3 rounded-xl cursor-pointer">1</button>
+                    <button onclick="pressKey('2')" class="btn-3d bg-slate-800 hover:bg-slate-700 text-white font-bold text-xl py-3 rounded-xl cursor-pointer">2</button>
+                    <button onclick="pressKey('3')" class="btn-3d bg-slate-800 hover:bg-slate-700 text-white font-bold text-xl py-3 rounded-xl cursor-pointer">3</button>
+                    <button onclick="pressKey('4')" class="btn-3d bg-slate-800 hover:bg-slate-700 text-white font-bold text-xl py-3 rounded-xl cursor-pointer">4</button>
+                    <button onclick="pressKey('5')" class="btn-3d bg-slate-800 hover:bg-slate-700 text-white font-bold text-xl py-3 rounded-xl cursor-pointer">5</button>
+                    <button onclick="pressKey('6')" class="btn-3d bg-slate-800 hover:bg-slate-700 text-white font-bold text-xl py-3 rounded-xl cursor-pointer">6</button>
+                    <button onclick="pressKey('7')" class="btn-3d bg-slate-800 hover:bg-slate-700 text-white font-bold text-xl py-3 rounded-xl cursor-pointer">7</button>
+                    <button onclick="pressKey('8')" class="btn-3d bg-slate-800 hover:bg-slate-700 text-white font-bold text-xl py-3 rounded-xl cursor-pointer">8</button>
+                    <button onclick="pressKey('9')" class="btn-3d bg-slate-800 hover:bg-slate-700 text-white font-bold text-xl py-3 rounded-xl cursor-pointer">9</button>
+                    <button onclick="clearKeys()" class="btn-3d bg-rose-900/80 hover:bg-rose-800 text-rose-200 font-bold text-base py-3 rounded-xl cursor-pointer">נקה</button>
+                    <button onclick="pressKey('0')" class="btn-3d bg-slate-800 hover:bg-slate-700 text-white font-bold text-xl py-3 rounded-xl cursor-pointer">0</button>
+                    <button onclick="checkStage3()" class="btn-3d bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-base py-3 rounded-xl cursor-pointer">אישור</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= שלב 4: המנעול המשפחתי האחרון ================= -->
+        <section id="screen-stage-4" class="hidden w-full bg-slate-900/90 backdrop-blur-md border-2 border-amber-400/70 rounded-3xl p-5 sm:p-8 shadow-2xl animate-pop-in">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700 pb-4 mb-5">
+                <div class="flex items-center gap-3">
+                    <span class="bg-amber-500/20 text-amber-300 border border-amber-400/40 px-3 py-1 rounded-xl font-bold text-sm">מנעול אחרון! 4 מתוך 4</span>
+                    <h2 class="text-xl sm:text-2xl font-black text-white">מפתח האיחוד של משפחת סטיל 👑</h2>
+                </div>
+                <button onclick="toggleHint(4)" class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/40 px-3 py-1.5 rounded-xl text-sm font-bold cursor-pointer">
+                    💡 צריכים רמז?
+                </button>
+            </div>
+
+            <!-- תיבת רמז -->
+            <div id="hint-4" class="hidden bg-amber-950/70 border border-amber-400/50 text-amber-200 p-3.5 rounded-2xl mb-5 text-sm sm:text-base">
+                <strong>💡 רמז למנעול האחרון:</strong>
+                <br>האות הראשונה של כל אחד מבני המשפחה (מהגדול לצעירה):
+                <br><strong>א</strong>בא (א'), <strong>א</strong>מא (א'), <strong>ת</strong>מימה (ת'), <strong>ג</strong>בריאל (ג'), <strong>צ</strong>ופיה (צ').
+                <br>ושם המשפחה שלכם: <strong>סטיל</strong>!
+            </div>
+
+            <div class="bg-amber-950/40 border border-amber-400/30 rounded-2xl p-4 mb-6 text-indigo-100 text-base sm:text-lg">
+                <p>
+                    נשאר רק מנעול אחד אחרון! כדי לפתוח את הכספת סופית, הרכיבו את <strong>מילת הקסם המשפחתית</strong> על ידי לחיצה על האותיות הראשונות של כל בני המשפחה בסדר הגילאים <strong>מהמבוגר ביותר לצעירה ביותר</strong>, ובחרו את שם המשפחה!
+                </p>
+            </div>
+
+            <!-- הרכבת רצף האותיות -->
+            <div class="bg-slate-800/90 border border-amber-400/40 rounded-2xl p-4 mb-5 text-center">
+                <div class="text-sm text-amber-200 mb-2">לחצו על בני המשפחה בסדר הגילאים (מהגדול לצעירה):</div>
+                
+                <!-- תצוגת הרצף שנבחר -->
+                <div id="family-sequence-display" class="min-h-[3.2rem] bg-slate-950 border border-slate-700 rounded-xl p-2 mb-4 flex flex-wrap justify-center items-center gap-2 text-lg font-bold text-amber-300">
+                    <span class="text-slate-500 text-sm font-normal">הרצף שלכם יופיע כאן...</span>
+                </div>
+
+                <!-- כפתורי בני המשפחה מעורבבים -->
+                <div id="family-order-buttons" class="flex flex-wrap justify-center gap-2.5 mb-3">
+                    <button onclick="addFamilyMember('גבריאל (6)', 'ג')" class="btn-3d bg-sky-600 hover:bg-sky-500 text-white font-bold px-4 py-2.5 rounded-xl cursor-pointer">🚀 גבריאל</button>
+                    <button onclick="addFamilyMember('אמא (38)', 'א')" class="btn-3d bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2.5 rounded-xl cursor-pointer">🌟 אמא</button>
+                    <button onclick="addFamilyMember('צופיה (3)', 'צ')" class="btn-3d bg-pink-600 hover:bg-pink-500 text-white font-bold px-4 py-2.5 rounded-xl cursor-pointer">🧸 צופיה</button>
+                    <button onclick="addFamilyMember('אבא (42)', 'א')" class="btn-3d bg-amber-600 hover:bg-amber-500 text-white font-bold px-4 py-2.5 rounded-xl cursor-pointer">🧭 אבא</button>
+                    <button onclick="addFamilyMember('תמימה (10)', 'ת')" class="btn-3d bg-purple-600 hover:bg-purple-500 text-white font-bold px-4 py-2.5 rounded-xl cursor-pointer">🔍 תמימה</button>
+                </div>
+
+                <button onclick="resetFamilyOrder()" class="text-xs text-slate-400 hover:text-white underline cursor-pointer">איפוס בחירה</button>
+            </div>
+
+            <!-- שאלת חתימה משפחתית -->
+            <div class="bg-slate-800/90 border border-indigo-400/30 rounded-2xl p-4 mb-6 text-center">
+                <label class="block text-sm text-indigo-200 mb-2 font-bold">כמה בני משפחה יש בסך הכל במשפחת סטיל?</label>
+                <div class="flex justify-center gap-3">
+                    <button onclick="selectTotalMembers(4)" id="mem-btn-4" class="mem-choice btn-3d bg-slate-700 hover:bg-slate-600 text-white font-black text-lg w-14 h-12 rounded-xl cursor-pointer">4</button>
+                    <button onclick="selectTotalMembers(5)" id="mem-btn-5" class="mem-choice btn-3d bg-slate-700 hover:bg-slate-600 text-white font-black text-lg w-14 h-12 rounded-xl cursor-pointer">5</button>
+                    <button onclick="selectTotalMembers(6)" id="mem-btn-6" class="mem-choice btn-3d bg-slate-700 hover:bg-slate-600 text-white font-black text-lg w-14 h-12 rounded-xl cursor-pointer">6</button>
+                </div>
+            </div>
+
+            <div class="text-center">
+                <button onclick="checkStage4()"
+                    class="btn-3d bg-gradient-to-r from-amber-400 via-yellow-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-black text-xl px-9 py-4 rounded-2xl cursor-pointer shadow-amber-500/30 shadow-xl">
+                    פתיחת הכספת של משפחת סטיל! 🎉
+                </button>
+            </div>
+        </section>
+
+        <!-- ================= מסך ניצחון ================= -->
+        <section id="screen-victory" class="hidden w-full bg-gradient-to-b from-slate-900/95 to-indigo-950/95 backdrop-blur-md border-4 border-amber-400 rounded-3xl p-6 sm:p-10 shadow-2xl animate-pop-in text-center">
+            <div class="text-6xl sm:text-7xl mb-3 animate-float">🏆✨🎊</div>
+            <div class="inline-block bg-amber-400 text-slate-950 font-black px-4 py-1 rounded-full text-sm mb-3">
+                הכספת נפתחה בהצלחה!
+            </div>
+            
+            <h2 class="text-3xl sm:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-yellow-400 to-orange-400 mb-4">
+                כל הכבוד למשפחת סטיל!
+            </h2>
+
+            <p class="text-lg sm:text-xl text-indigo-100 max-w-2xl mx-auto mb-6 leading-relaxed">
+                הוכחתם שכאשר עובדים ביחד – אין תעלומה שלא תוכלו לפצח!
+            </p>
+
+            <!-- תעודת הצטיינות משפחתית -->
+            <div class="bg-slate-900/90 border-2 border-amber-400/60 rounded-2xl p-5 max-w-xl mx-auto mb-7 text-right shadow-inner">
+                <h3 class="text-center font-black text-amber-300 text-lg border-b border-amber-400/30 pb-2 mb-3">
+                    📜 תעודת אלופי חדרי הבריחה – משפחת סטיל
+                </h3>
+                <ul class="space-y-2 text-sm sm:text-base text-slate-200">
+                    <li>🧭 <strong>אבא (42):</strong> מומחה האסטרטגיה ופיצוח הצפנים</li>
+                    <li>🌟 <strong>אמא (38):</strong> מובילת המשימה ומאחדת הכוחות</li>
+                    <li>🔍 <strong>תמימה (10, כיתה ד'1 הראל):</strong> הבלשית החדה של המשפחה</li>
+                    <li>🚀 <strong>גבריאל (6, כיתה א'4 הראל):</strong> אלוף המספרים והדיוק</li>
+                    <li>🧸 <strong>צופיה (3, מהגן):</strong> כוכבת המזל והצבעים</li>
+                </ul>
+                <div class="mt-4 pt-3 border-t border-slate-700 text-center text-amber-300 font-bold text-sm">
+                    האוצר שבכספת: חיבוק משפחתי ענק וזמן איכות של כולם ביחד! ❤️
+                </div>
+            </div>
+
+            <button onclick="restartGame()"
+                class="btn-3d bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-lg px-7 py-3 rounded-2xl cursor-pointer">
+                🔄 שחקו שוב מההתחלה
+            </button>
+        </section>
+
+    </main>
+
+    <!-- כותרת תחתונה -->
+    <footer class="text-center text-xs text-indigo-300/70 py-2 z-10">
+        נוצר באהבה במיוחד עבור משפחת סטיל • אבא, אמא, תמימה, גבריאל וצופיה
+    </footer>
+
+    <script>
+        /* ==========================================================================
+           מערכת סאונד (Web Audio API - ללא תלות בקבצים חיצוניים)
+           ========================================================================== */
+        let audioCtx = null;
+        let isMuted = false;
+
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContext();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function toggleMute() {
+            isMuted = !isMuted;
+            const btn = document.getElementById('mute-btn');
+            btn.textContent = isMuted ? '🔇' : '🔊';
+            if (!isMuted) {
+                initAudio();
+                playTone(523.25, 'sine', 0.12, 0.15);
+            }
+        }
+
+        function playTone(freq, type = 'sine', duration = 0.15, volume = 0.2, delay = 0) {
+            if (isMuted) return;
+            try {
+                initAudio();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+
+                gain.gain.setValueAtTime(volume, audioCtx.currentTime + delay);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                osc.start(audioCtx.currentTime + delay);
+                osc.stop(audioCtx.currentTime + delay + duration);
+            } catch (e) {
+                // התעלמות משגיאות אודיו בדפדפנים מוגבלים
+            }
+        }
+
+        function playClickSound() {
+            playTone(600, 'triangle', 0.08, 0.15);
+        }
+
+        function playErrorSound() {
+            playTone(220, 'sawtooth', 0.2, 0.2, 0);
+            playTone(180, 'sawtooth', 0.25, 0.2, 0.15);
+        }
+
+        function playSuccessSound() {
+            playTone(523.25, 'sine', 0.15, 0.22, 0);      // C5
+            playTone(659.25, 'sine', 0.15, 0.22, 0.12);   // E5
+            playTone(783.99, 'sine', 0.25, 0.25, 0.24);   // G5
+        }
+
+        function playVictoryFanfare() {
+            const notes = [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50];
+            const times = [0, 0.14, 0.28, 0.42, 0.62, 0.78];
+            notes.forEach((n, idx) => {
+                playTone(n, 'triangle', 0.28, 0.25, times[idx]);
+            });
+        }
+
+        /* ==========================================================================
+           ניהול הודעות צפות (Toast) במקום alert
+           ========================================================================== */
+        let toastTimeout = null;
+        function showMessage(text, isSuccess = false) {
+            const box = document.getElementById('toast-box');
+            box.textContent = text;
+            box.classList.remove('hidden', 'bg-rose-950/95', 'border-rose-400', 'text-rose-100', 'bg-emerald-950/95', 'border-emerald-400', 'text-emerald-100');
+            
+            if (isSuccess) {
+                box.classList.add('bg-emerald-950/95', 'border-emerald-400', 'text-emerald-100');
+            } else {
+                box.classList.add('bg-rose-950/95', 'border-rose-400', 'text-rose-100');
+            }
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                box.classList.add('hidden');
+            }, 3400);
+        }
+
+        /* ==========================================================================
+           ניהול מסכים והתקדמות
+           ========================================================================== */
+        function showScreen(screenId) {
+            const screens = ['screen-intro', 'screen-stage-1', 'screen-stage-2', 'screen-stage-3', 'screen-stage-4', 'screen-victory'];
+            screens.forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(screenId).classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function updateLockDots(unlockedCount) {
+            document.getElementById('progress-container').classList.remove('hidden');
+            for (let i = 1; i <= 4; i++) {
+                const dot = document.getElementById(`lock-dot-${i}`);
+                if (i <= unlockedCount) {
+                    dot.classList.remove('bg-slate-600');
+                    dot.classList.add('bg-amber-400', 'shadow-[0_0_8px_#fbbf24]');
+                } else {
+                    dot.classList.remove('bg-amber-400', 'shadow-[0_0_8px_#fbbf24]');
+                    dot.classList.add('bg-slate-600');
+                }
+            }
+        }
+
+        function toggleHint(stageNum) {
+            playClickSound();
+            const hintEl = document.getElementById(`hint-${stageNum}`);
+            hintEl.classList.toggle('hidden');
+        }
+
+        function startGame() {
+            initAudio();
+            playSuccessSound();
+            updateLockDots(0);
+            initStage1Board();
+            showScreen('screen-stage-1');
+        }
+
+        /* ==========================================================================
+           שלב 1: צופיה (בת 3) וגבריאל (כיתה א'4 הראל)
+           ========================================================================== */
+        let selectedStars = [false, false, false, false, false, false];
+        let selectedApples = [false, false, false, false, false, false];
+
+        function initStage1Board() {
+            selectedStars = [false, false, false, false, false, false];
+            selectedApples = [false, false, false, false, false, false];
+            renderStage1Items();
+        }
+
+        function renderStage1Items() {
+            const starsContainer = document.getElementById('tzofia-stars');
+            const applesContainer = document.getElementById('gavriel-apples');
+            starsContainer.innerHTML = '';
+            applesContainer.innerHTML = '';
+
+            selectedStars.forEach((active, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `w-12 h-12 rounded-2xl text-2xl flex items-center justify-center transition cursor-pointer border-2 ${
+                    active 
+                    ? 'bg-amber-400/30 border-amber-300 scale-110 shadow-lg shadow-amber-400/30' 
+                    : 'bg-slate-900/80 border-slate-700 opacity-55 hover:opacity-90'
+                }`;
+                btn.textContent = '⭐';
+                btn.onclick = () => {
+                    playClickSound();
+                    selectedStars[idx] = !selectedStars[idx];
+                    renderStage1Items();
+                };
+                starsContainer.appendChild(btn);
+            });
+
+            selectedApples.forEach((active, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `w-12 h-12 rounded-2xl text-2xl flex items-center justify-center transition cursor-pointer border-2 ${
+                    active 
+                    ? 'bg-rose-500/30 border-rose-400 scale-110 shadow-lg shadow-rose-500/30' 
+                    : 'bg-slate-900/80 border-slate-700 opacity-55 hover:opacity-90'
+                }`;
+                btn.textContent = '🍎';
+                btn.onclick = () => {
+                    playClickSound();
+                    selectedApples[idx] = !selectedApples[idx];
+                    renderStage1Items();
+                };
+                applesContainer.appendChild(btn);
+            });
+
+            document.getElementById('star-count-display').textContent = selectedStars.filter(Boolean).length;
+            document.getElementById('apple-count-display').textContent = selectedApples.filter(Boolean).length;
+        }
+
+        function checkStage1() {
+            const starCount = selectedStars.filter(Boolean).length;
+            const appleCount = selectedApples.filter(Boolean).length;
+
+            // צופיה בת 3 -> 3 כוכבים; גבריאל בכיתה א'4 -> 4 תפוחים
+            if (starCount === 3 && appleCount === 4) {
+                playSuccessSound();
+                updateLockDots(1);
+                showMessage('כל הכבוד לצופיה (3) וגבריאל (א\'4)! המנעול הראשון נפתח! 🎉', true);
+                setTimeout(() => showScreen('screen-stage-2'), 1100);
+            } else {
+                playErrorSound();
+                const sec = document.getElementById('screen-stage-1');
+                sec.classList.remove('animate-shake');
+                void sec.offsetWidth;
+                sec.classList.add('animate-shake');
+                showMessage(`כמעט! נבחרו ${starCount} כוכבים ו-${appleCount} תפוחים. זכרו: צופיה בת 3 וגבריאל בכיתה א'4!`, false);
+            }
+        }
+
+        /* ==========================================================================
+           שלב 2: תמימה (בת 10, כיתה ד'1 הראל)
+           ========================================================================== */
+        function checkStage2() {
+            const codeInput = document.getElementById('tamima-code').value.trim();
+            // ספרה 1: ד' (4) + 1 = 5
+            // ספרה 2: ה-ר-א-ל = 4 אותיות
+            // ספרה 3: 10 - 3 = 7
+            // הקוד הנכון: 547
+            if (codeInput === '547') {
+                playSuccessSound();
+                updateLockDots(2);
+                showMessage('אלופה תמימה! פיצחת את חידת כיתה ד\'1 הראל! המנעול השני נפתח! 🔓', true);
+                setTimeout(() => showScreen('screen-stage-3'), 1100);
+            } else {
+                playErrorSound();
+                const sec = document.getElementById('screen-stage-2');
+                sec.classList.remove('animate-shake');
+                void sec.offsetWidth;
+                sec.classList.add('animate-shake');
+                showMessage('הקוד עדיין לא נכון. בדקו כל אחת משלוש הספרות (או לחצו על כפתור הרמז למעלה).', false);
+            }
+        }
+
+        /* ==========================================================================
+           שלב 3: אמא (38) ואבא (42) – סכום גילאי המשפחה
+           ========================================================================== */
+        let parentsInput = '';
+
+        function pressKey(digit) {
+            playClickSound();
+            if (parentsInput.length < 3) {
+                parentsInput += digit;
+                updateParentsDisplay();
+            }
+        }
+
+        function clearKeys() {
+            playClickSound();
+            parentsInput = '';
+            updateParentsDisplay();
+        }
+
+        function updateParentsDisplay() {
+            const disp = document.getElementById('parents-display');
+            disp.textContent = parentsInput.length > 0 ? parentsInput : '--';
+        }
+
+        function checkStage3() {
+            // 38 + 42 + 10 + 6 + 3 = 99
+            if (parentsInput === '99') {
+                playSuccessSound();
+                updateLockDots(3);
+                showMessage('מדהים! 38 + 42 + 10 + 6 + 3 = 99! המנעול השלישי נפתח! 🌟', true);
+                setTimeout(() => showScreen('screen-stage-4'), 1100);
+            } else {
+                playErrorSound();
+                const sec = document.getElementById('screen-stage-3');
+                sec.classList.remove('animate-shake');
+                void sec.offsetWidth;
+                sec.classList.add('animate-shake');
+                showMessage('לא בדיוק... חברו יחד את הגילאים של כל 5 בני המשפחה!', false);
+                clearKeys();
+            }
+        }
+
+        /* ==========================================================================
+           שלב 4: מנעול האיחוד של משפחת סטיל
+           ========================================================================== */
+        let selectedFamilyOrder = [];
+        let selectedTotalCount = null;
+
+        function addFamilyMember(label, letter) {
+            playClickSound();
+            if (selectedFamilyOrder.some(item => item.label === label)) {
+                showMessage('כבר בחרתם את בן המשפחה הזה! לאיפוס לחצו על "איפוס בחירה".', false);
+                return;
+            }
+            selectedFamilyOrder.push({ label, letter });
+            renderFamilyOrder();
+        }
+
+        function resetFamilyOrder() {
+            playClickSound();
+            selectedFamilyOrder = [];
+            renderFamilyOrder();
+        }
+
+        function renderFamilyOrder() {
+            const box = document.getElementById('family-sequence-display');
+            if (selectedFamilyOrder.length === 0) {
+                box.innerHTML = '<span class="text-slate-500 text-sm font-normal">הרצף שלכם יופיע כאן...</span>';
+                return;
+            }
+            box.innerHTML = selectedFamilyOrder.map((item, idx) => `
+                <span class="bg-amber-400/20 border border-amber-400/50 text-amber-200 px-2.5 py-1 rounded-lg text-sm">
+                    ${idx + 1}. ${item.label}
+                </span>
+            `).join('');
+        }
+
+        function selectTotalMembers(num) {
+            playClickSound();
+            selectedTotalCount = num;
+            [4, 5, 6].forEach(n => {
+                const btn = document.getElementById(`mem-btn-${n}`);
+                if (n === num) {
+                    btn.classList.remove('bg-slate-700', 'text-white');
+                    btn.classList.add('bg-amber-400', 'text-slate-950', 'ring-4', 'ring-amber-300/50');
+                } else {
+                    btn.classList.remove('bg-amber-400', 'text-slate-950', 'ring-4', 'ring-amber-300/50');
+                    btn.classList.add('bg-slate-700', 'text-white');
+                }
+            });
+        }
+
+        function checkStage4() {
+            const expectedOrder = ['אבא (42)', 'אמא (38)', 'תמימה (10)', 'גבריאל (6)', 'צופיה (3)'];
+            const isOrderCorrect = selectedFamilyOrder.length === 5 &&
+                selectedFamilyOrder.every((item, idx) => item.label === expectedOrder[idx]);
+
+            if (!isOrderCorrect) {
+                playErrorSound();
+                const sec = document.getElementById('screen-stage-4');
+                sec.classList.remove('animate-shake');
+                void sec.offsetWidth;
+                sec.classList.add('animate-shake');
+                showMessage('שימו לב לסדר הגילאים: מהמבוגר ביותר (אבא 42) ועד לצעירה ביותר (צופיה 3)!', false);
+                return;
+            }
+
+            if (selectedTotalCount !== 5) {
+                playErrorSound();
+                showMessage('בחרו למטה כמה נפשות יש בסך הכל במשפחת סטיל!', false);
+                return;
+            }
+
+            // ניצחון!
+            updateLockDots(4);
+            playVictoryFanfare();
+            showScreen('screen-victory');
+            startConfetti();
+        }
+
+        function restartGame() {
+            playClickSound();
+            stopConfetti();
+            selectedFamilyOrder = [];
+            selectedTotalCount = null;
+            parentsInput = '';
+            updateParentsDisplay();
+            document.getElementById('tamima-code').value = '';
+            renderFamilyOrder();
+            [4, 5, 6].forEach(n => {
+                const btn = document.getElementById(`mem-btn-${n}`);
+                btn.classList.remove('bg-amber-400', 'text-slate-950', 'ring-4', 'ring-amber-300/50');
+                btn.classList.add('bg-slate-700', 'text-white');
+            });
+            document.getElementById('progress-container').classList.add('hidden');
+            showScreen('screen-intro');
+        }
+
+        /* ==========================================================================
+           אנימציית קונפטי חגיגית למסך הסיום
+           ========================================================================== */
+        let confettiAnimId = null;
+        let particles = [];
+
+        function startConfetti() {
+            const canvas = document.getElementById('confetti-canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const colors = ['#fbbf24', '#f472b6', '#38bdf8', '#a78bfa', '#34d399', '#fb923c'];
+            particles = Array.from({ length: 130 }, () => ({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height - canvas.height,
+                size: Math.random() * 8 + 5,
+                color: colors[Math.floor(Math.random() * colors.length)],
+                speedY: Math.random() * 3 + 2,
+                speedX: Math.random() * 2 - 1,
+                angle: Math.random() * 360,
+                spin: Math.random() * 6 - 3
+            }));
+
+            function renderConfetti() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                particles.forEach(p => {
+                    p.y += p.speedY;
+                    p.x += p.speedX;
+                    p.angle += p.spin;
+                    if (p.y > canvas.height) {
+                        p.y = -15;
+                        p.x = Math.random() * canvas.width;
+                    }
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate((p.angle * Math.PI) / 180);
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+                    ctx.restore();
+                });
+                confettiAnimId = requestAnimationFrame(renderConfetti);
+            }
+            renderConfetti();
+        }
+
+        function stopConfetti() {
+            if (confettiAnimId) {
+                cancelAnimationFrame(confettiAnimId);
+                confettiAnimId = null;
+            }
+            const canvas = document.getElementById('confetti-canvas');
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+
+        window.addEventListener('resize', () => {
+            const canvas = document.getElementById('confetti-canvas');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+    </script>
+
+<script>(function(){var s=function(){if(window.__started)return;window.__started=1;window.__start&&window.__start()};if(document.readyState!=="loading")setTimeout(s,0);else document.addEventListener("DOMContentLoaded",s);window.addEventListener("load",s)})()</script>
+
+<a id="club-back" href="../index.html#products-shelf" style="position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:2147483647;background:#fff;color:#1d2433;border:2px solid #cfe0f0;border-radius:999px;padding:8px 18px;font:600 15px/1.2 Arial,sans-serif;text-decoration:none;direction:rtl;box-shadow:0 3px 0 #cfe0f0">→ חזרה לאתר החוג</a>
+<script>if (window.top !== window) document.getElementById("club-back").remove();</script>
+</body>
+</html>

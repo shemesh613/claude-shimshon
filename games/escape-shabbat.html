@@ -1,0 +1,1407 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>חדר הבריחה של חנוכה ושבת - משפחת שיילי, מיה, יציק ושובל</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Rubik', sans-serif;
+            margin: 0;
+            overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+            background-color: #1e1b4b;
+        }
+        canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+            cursor: pointer;
+        }
+        .btn-bounce {
+            transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease;
+        }
+        .btn-bounce:active {
+            transform: scale(0.92);
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(12px);
+            border: 3px solid #f59e0b;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.35);
+        }
+        .code-slot {
+            transition: all 0.3s ease;
+        }
+        .code-slot.solved {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+            border-color: #047857;
+            transform: scale(1.08);
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .floating-badge {
+            animation: float 2.5s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="text-slate-800">
+
+    <!-- 3D Canvas Container -->
+    <div id="canvas-container" class="fixed inset-0 z-0"></div>
+
+    <!-- Top HUD: Title, Code Progress & Sound Toggle -->
+    <header class="fixed top-0 left-0 right-0 z-20 p-3 sm:p-4 pointer-events-none flex flex-col sm:flex-row justify-between items-center gap-2">
+        <!-- Family Title Badge -->
+        <div class="glass-panel rounded-2xl px-4 py-2 pointer-events-auto flex items-center gap-3 shadow-lg">
+            <span class="text-2xl sm:text-3xl">🕎</span>
+            <div>
+                <h1 class="text-base sm:text-xl font-black text-indigo-950 leading-tight">חדר הבריחה של חנוכה ושבת</h1>
+                <p class="text-xs sm:text-sm font-semibold text-amber-700">המשימה של שיילי, מיה, אבא יציק ואמא שובל</p>
+            </div>
+        </div>
+
+        <!-- 4-Digit Code Tracker -->
+        <div class="glass-panel rounded-2xl px-4 py-2 pointer-events-auto flex items-center gap-2 sm:gap-3">
+            <span class="text-xs sm:text-sm font-bold text-indigo-900 ml-1">הקוד לדלת:</span>
+            <div class="flex gap-1.5 sm:gap-2" dir="ltr">
+                <div id="hud-digit-0" class="code-slot w-9 h-10 sm:w-11 sm:h-12 rounded-xl border-2 border-amber-400 bg-amber-50 flex items-center justify-center text-xl sm:text-2xl font-black text-amber-900">?</div>
+                <div id="hud-digit-1" class="code-slot w-9 h-10 sm:w-11 sm:h-12 rounded-xl border-2 border-amber-400 bg-amber-50 flex items-center justify-center text-xl sm:text-2xl font-black text-amber-900">?</div>
+                <div id="hud-digit-2" class="code-slot w-9 h-10 sm:w-11 sm:h-12 rounded-xl border-2 border-amber-400 bg-amber-50 flex items-center justify-center text-xl sm:text-2xl font-black text-amber-900">?</div>
+                <div id="hud-digit-3" class="code-slot w-9 h-10 sm:w-11 sm:h-12 rounded-xl border-2 border-amber-400 bg-amber-50 flex items-center justify-center text-xl sm:text-2xl font-black text-amber-900">?</div>
+            </div>
+            <button id="sound-toggle" class="btn-bounce mr-2 w-10 h-10 rounded-xl bg-indigo-100 hover:bg-indigo-200 flex items-center justify-center text-xl border-2 border-indigo-300" title="הפעל/השתק צלילים">
+                🔊
+            </button>
+        </div>
+    </header>
+
+    <!-- Floating Object Hover Tooltip -->
+    <div id="hover-label" class="fixed z-20 pointer-events-none hidden bg-indigo-950/90 text-white px-4 py-1.5 rounded-full text-sm sm:text-base font-bold border-2 border-amber-400 shadow-xl transform -translate-x-1/2 -translate-y-full">
+        לחץ לבדיקה!
+    </div>
+
+    <!-- Bottom Controls: Easy Camera Rotation & Quick Object Buttons for Kids -->
+    <footer class="fixed bottom-0 left-0 right-0 z-20 p-3 sm:p-4 pointer-events-none flex flex-col items-center gap-2">
+        <!-- Quick Hint Banner -->
+        <div id="helper-banner" class="bg-indigo-950/85 text-amber-200 px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold shadow-md backdrop-blur-sm text-center">
+            👆 לחצו על החפצים הזוהרים בחדר (או סובבו את המבט עם הכפתורים למטה)
+        </div>
+
+        <!-- Camera Navigation Buttons -->
+        <div class="pointer-events-auto flex items-center gap-2 sm:gap-3 bg-white/90 backdrop-blur-md p-2 rounded-2xl border-2 border-indigo-200 shadow-xl">
+            <button onclick="rotateCameraBy(0.65)" class="btn-bounce px-3 sm:px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm sm:text-base flex items-center gap-1.5 shadow">
+                <span>➡️</span>
+                <span>ימינה</span>
+            </button>
+            <button onclick="resetCameraView()" class="btn-bounce px-3 sm:px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm sm:text-base flex items-center gap-1.5 shadow">
+                <span>🏠</span>
+                <span>מרכז החדר</span>
+            </button>
+            <button onclick="rotateCameraBy(-0.65)" class="btn-bounce px-3 sm:px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm sm:text-base flex items-center gap-1.5 shadow">
+                <span>שמאלה</span>
+                <span>⬅️</span>
+            </button>
+            <div class="h-7 w-0.5 bg-slate-300 mx-0.5"></div>
+            <button onclick="openDoorModal()" class="btn-bounce px-3 sm:px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm sm:text-base flex items-center gap-1.5 shadow">
+                <span>🚪</span>
+                <span>לדלת</span>
+            </button>
+        </div>
+    </footer>
+
+    <!-- Welcome Intro Modal -->
+    <div id="intro-modal" class="fixed inset-0 z-50 bg-indigo-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-panel max-w-lg w-full rounded-3xl p-6 sm:p-8 text-center relative overflow-hidden">
+            <div class="text-5xl sm:text-6xl mb-3 floating-badge">🕎🍩🧸🕯️</div>
+            <h2 class="text-2xl sm:text-3xl font-black text-indigo-950 mb-3">הצילו! מסיבת החנוכה נעולה!</h2>
+            <p class="text-base sm:text-lg text-slate-700 font-medium leading-relaxed mb-4">
+                היי <span class="font-bold text-indigo-700">שיילי</span> (בת 8) ו<span class="font-bold text-pink-600">מיה</span> (בת 3)!<br>
+                בדיוק אחרי הבדלה של שבת, <span class="font-bold text-blue-700">אבא יציק</span> איבד את המפתח לדלת המרפסת איפה שכל מתנות החנוכה, ו<span class="font-bold text-purple-700">אמא שובל</span> מחכה שנדליק יחד את החנוכייה!
+            </p>
+            <div class="bg-amber-100/90 border-2 border-amber-300 rounded-2xl p-3.5 mb-6 text-sm sm:text-base text-amber-950 font-semibold">
+                🔍 חפשו בחדר 4 רמזים מצחיקים על המשפחה שלנו, גלו את 4 הספרות של הקוד הסודי, ופתחו את הדלת!
+            </div>
+            <button onclick="startGame()" class="btn-bounce w-full py-4 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-black text-xl sm:text-2xl shadow-lg border-b-4 border-orange-700">
+                יאללה, מתחילים לשחק! 🚀
+            </button>
+        </div>
+    </div>
+
+    <!-- Puzzle Modal -->
+    <div id="puzzle-modal" class="fixed inset-0 z-40 bg-indigo-950/75 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="glass-panel max-w-md w-full rounded-3xl p-6 text-center relative">
+            <button onclick="closeAllModals()" class="btn-bounce absolute top-4 left-4 w-10 h-10 rounded-full bg-slate-200 hover:bg-slate-300 font-black text-slate-700 text-lg">✕</button>
+            
+            <div id="puzzle-icon" class="text-5xl mb-2">🍩</div>
+            <h3 id="puzzle-title" class="text-2xl font-black text-indigo-950 mb-2">כותרת החידה</h3>
+            <p id="puzzle-story" class="text-base sm:text-lg text-slate-700 font-medium leading-relaxed mb-4 bg-indigo-50/80 p-3.5 rounded-2xl border border-indigo-100">
+                טקסט החידה יופיע כאן.
+            </p>
+
+            <!-- Hint Box -->
+            <div id="puzzle-hint-box" class="hidden mb-4 bg-amber-100 border-2 border-amber-400 text-amber-950 p-3 rounded-xl text-sm font-bold">
+                💡 רמז: כאן יופיע הרמז
+            </div>
+
+            <!-- Answer Choices (Kid-friendly large buttons) -->
+            <div id="puzzle-choices" class="grid grid-cols-4 gap-2.5 mb-4" dir="ltr">
+                <!-- Buttons injected dynamically -->
+            </div>
+
+            <!-- Feedback Message -->
+            <div id="puzzle-feedback" class="min-h-[28px] text-base font-extrabold mb-3"></div>
+
+            <div class="flex justify-center gap-3">
+                <button id="hint-btn" onclick="toggleHint()" class="btn-bounce px-4 py-2 rounded-xl bg-amber-200 hover:bg-amber-300 text-amber-950 font-bold text-sm border border-amber-400">
+                    💡 צריכה רמז?
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Door Keypad Modal -->
+    <div id="door-modal" class="fixed inset-0 z-40 bg-indigo-950/75 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="glass-panel max-w-sm w-full rounded-3xl p-6 text-center relative">
+            <button onclick="closeAllModals()" class="btn-bounce absolute top-4 left-4 w-10 h-10 rounded-full bg-slate-200 hover:bg-slate-300 font-black text-slate-700 text-lg">✕</button>
+            
+            <div class="text-5xl mb-2">🔐</div>
+            <h3 class="text-2xl font-black text-indigo-950 mb-1">המנעול של דלת החג</h3>
+            <p class="text-sm text-slate-600 font-semibold mb-4">הקישו את 4 הספרות שמצאתם בחדר!</p>
+
+            <!-- Keypad Display -->
+            <div class="flex justify-center gap-2 mb-4" dir="ltr">
+                <div id="pad-display-0" class="w-12 h-14 rounded-2xl bg-slate-900 text-amber-400 font-black text-3xl flex items-center justify-center border-2 border-amber-500 shadow-inner">-</div>
+                <div id="pad-display-1" class="w-12 h-14 rounded-2xl bg-slate-900 text-amber-400 font-black text-3xl flex items-center justify-center border-2 border-amber-500 shadow-inner">-</div>
+                <div id="pad-display-2" class="w-12 h-14 rounded-2xl bg-slate-900 text-amber-400 font-black text-3xl flex items-center justify-center border-2 border-amber-500 shadow-inner">-</div>
+                <div id="pad-display-3" class="w-12 h-14 rounded-2xl bg-slate-900 text-amber-400 font-black text-3xl flex items-center justify-center border-2 border-amber-500 shadow-inner">-</div>
+            </div>
+
+            <div id="door-feedback" class="min-h-[24px] text-sm font-bold text-rose-600 mb-3"></div>
+
+            <!-- Number Pad -->
+            <div class="grid grid-cols-3 gap-2.5 max-w-[260px] mx-auto mb-3" dir="ltr">
+                <button onclick="pressKey(1)" class="btn-bounce h-12 rounded-xl bg-indigo-100 hover:bg-indigo-200 text-indigo-950 font-black text-xl border-b-4 border-indigo-300">1</button>
+                <button onclick="pressKey(2)" class="btn-bounce h-12 rounded-xl bg-indigo-100 hover:bg-indigo-200 text-indigo-950 font-black text-xl border-b-4 border-indigo-300">2</button>
+                <button onclick="pressKey(3)" class="btn-bounce h-12 rounded-xl bg-indigo-100 hover:bg-indigo-200 text-indigo-950 font-black text-xl border-b-4 border-indigo-300">3</button>
+                <button onclick="pressKey(4)" class="btn-bounce h-12 rounded-xl bg-indigo-100 hover:bg-indigo-200 text-indigo-950 font-black text-xl border-b-4 border-indigo-300">4</button>
+                <button onclick="pressKey(5)" class="btn-bounce h-12 rounded-xl bg-indigo-100 hover:bg-indigo-200 text-indigo-950 font-black text-xl border-b-4 border-indigo-300">5</button>
+                <button onclick="pressKey(6)" class="btn-bounce h-12 rounded-xl bg-indigo-100 hover:bg-indigo-200 text-indigo-950 font-black text-xl border-b-4 border-indigo-300">6</button>
+                <button onclick="pressKey(7)" class="btn-bounce h-12 rounded-xl bg-indigo-100 hover:bg-indigo-200 text-indigo-950 font-black text-xl border-b-4 border-indigo-300">7</button>
+                <button onclick="pressKey(8)" class="btn-bounce h-12 rounded-xl bg-indigo-100 hover:bg-indigo-200 text-indigo-950 font-black text-xl border-b-4 border-indigo-300">8</button>
+                <button onclick="pressKey(9)" class="btn-bounce h-12 rounded-xl bg-indigo-100 hover:bg-indigo-200 text-indigo-950 font-black text-xl border-b-4 border-indigo-300">9</button>
+                <button onclick="clearKeypad()" class="btn-bounce h-12 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold text-base border-b-4 border-rose-300">מחק</button>
+                <button onclick="pressKey(0)" class="btn-bounce h-12 rounded-xl bg-indigo-100 hover:bg-indigo-200 text-indigo-950 font-black text-xl border-b-4 border-indigo-300">0</button>
+                <button onclick="checkDoorCode()" class="btn-bounce h-12 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-base border-b-4 border-emerald-700">פתח! 🔓</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Victory Celebration Modal -->
+    <div id="victory-modal" class="fixed inset-0 z-50 bg-indigo-950/60 backdrop-blur-xs hidden items-end sm:items-center justify-center p-4 pointer-events-none">
+        <div class="glass-panel max-w-lg w-full rounded-3xl p-6 sm:p-8 text-center pointer-events-auto border-4 border-amber-400 shadow-2xl mb-14 sm:mb-0">
+            <div class="text-5xl sm:text-6xl mb-2 floating-badge">🎉🕎🪙🍩🎉</div>
+            <h2 class="text-2xl sm:text-4xl font-black text-indigo-950 mb-2">כל הכבוד שיילי ומיה!</h2>
+            <p class="text-base sm:text-lg text-slate-800 font-semibold leading-relaxed mb-4">
+                הדלת נפתחה, החנוכייה דולקת ומטבעות השוקולד יורדים מהשמיים!<br>
+                הצלתן את מסיבת החנוכה של <span class="text-blue-700 font-bold">אבא יציק</span> ו<span class="text-purple-700 font-bold">אמא שובל</span>!<br>
+                <span class="text-amber-700 font-black text-xl block mt-2">חג חנוכה שמח ושבת שלום לכל המשפחה! ❤️</span>
+            </p>
+            <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                <button onclick="hideVictoryBannerToWatch()" class="btn-bounce px-5 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-base shadow">
+                    👀 צפו בחגיגה בחדר
+                </button>
+                <button onclick="resetGame()" class="btn-bounce px-5 py-3 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-base shadow">
+                    🔄 שחקו שוב מהתחלה
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. AUDIO SYNTHESIZER (Web Audio API)
+        // ==========================================
+        let soundEnabled = true;
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playTone(freq, type = 'sine', duration = 0.2, delay = 0, vol = 0.15) {
+            if (!soundEnabled) return;
+            initAudio();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+            gain.gain.setValueAtTime(vol, audioCtx.currentTime + delay);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(audioCtx.currentTime + delay);
+            osc.stop(audioCtx.currentTime + delay + duration);
+        }
+
+        function playClickSound() {
+            playTone(520, 'triangle', 0.08, 0, 0.12);
+        }
+
+        function playErrorSound() {
+            playTone(220, 'sawtooth', 0.18, 0, 0.12);
+            playTone(180, 'sawtooth', 0.25, 0.15, 0.12);
+        }
+
+        function playSuccessSound() {
+            playTone(523.25, 'sine', 0.15, 0, 0.18);     // C5
+            playTone(659.25, 'sine', 0.15, 0.12, 0.18);  // E5
+            playTone(783.99, 'sine', 0.3, 0.24, 0.2);    // G5
+        }
+
+        function playMaozTzurFanfare() {
+            // Festive Hanukkah melody snippet (Maoz Tzur opening notes)
+            const notes = [
+                { f: 349.23, d: 0.25, t: 0.0 },  // F4
+                { f: 261.63, d: 0.25, t: 0.28 }, // C4
+                { f: 349.23, d: 0.25, t: 0.56 }, // F4
+                { f: 440.00, d: 0.25, t: 0.84 }, // A4
+                { f: 392.00, d: 0.25, t: 1.12 }, // G4
+                { f: 349.23, d: 0.25, t: 1.40 }, // F4
+                { f: 392.00, d: 0.5,  t: 1.68 }, // G4
+                { f: 523.25, d: 0.6,  t: 2.25 }  // C5
+            ];
+            notes.forEach(n => playTone(n.f, 'triangle', n.d, n.t, 0.22));
+        }
+
+        document.getElementById('sound-toggle').addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            document.getElementById('sound-toggle').textContent = soundEnabled ? '🔊' : '🔇';
+            if (soundEnabled) playClickSound();
+        });
+
+        // ==========================================
+        // 2. GAME STATE & PUZZLES DATA
+        // ==========================================
+        const SECRET_CODE = [7, 3, 8, 5];
+        const gameState = {
+            started: false,
+            solved: [false, false, false, false],
+            keypadInput: [],
+            activePuzzleIndex: null,
+            victory: false
+        };
+
+        const PUZZLES = [
+            {
+                id: 0,
+                icon: '🍩',
+                title: 'הסופגניות של אבא יציק!',
+                story: 'אמא שובל הכינה מגש ענק עם 10 סופגניות ריבה חמות! אבל אבא יציק (בן 32) התגנב למטבח ואכל 3 סופגניות בסתר לפני הדלקת הנרות (ונשארה לו אבקת סוכר על האף!). כמה סופגניות נשארו במגש?',
+                hint: 'תרגיל חשבון קטן: 10 סופגניות פחות 3 שאבא יציק אכל = ?',
+                answer: 7,
+                choices: [5, 7, 8, 10],
+                successMsg: 'נכון מאוד! נשארו 7 סופגניות! הספרה הראשונה בקוד היא 7!'
+            },
+            {
+                id: 1,
+                icon: '🧸',
+                title: 'הסביבונים של מיה המתוקה!',
+                story: 'מיה הקטנה (בת 3) עשתה מסיבת צעצועים ליד הספה! היא החביאה את השמש מתחת לדובי, וסובבה בחדר בדיוק כמספר השנים שלה! כמה סביבונים גדולים מסתובבים כאן בפינה (ובת כמה מיה)?',
+                hint: 'ספרו את הסביבונים הצבעוניים ליד הדובי של מיה — זה גם הגיל של מיה!',
+                answer: 3,
+                choices: [2, 3, 4, 6],
+                successMsg: 'כל הכבוד! 3 סביבונים בדיוק כמו מיה בת ה-3! הספרה השנייה היא 3!'
+            },
+            {
+                id: 2,
+                icon: '🕯️',
+                title: 'נרות שבת ונרות חנוכה!',
+                story: 'אמא שובל הדליקה 2 נרות שבת חגיגיים, ועכשיו מוצאי שבת — נר חמישי של חנוכה (5 נרות + 1 שמש = 6 נרות בחנוכייה). שיילי סופרת את כל הנרות יחד: 2 נרות שבת + 6 נרות חנוכה. כמה נרות יש בסך הכל (בדיוק כמו הגיל של שיילי)?',
+                hint: 'חברו יחד: 2 נרות שבת + 6 נרות בחנוכייה = בדיוק הגיל של שיילי!',
+                answer: 8,
+                choices: [6, 7, 8, 9],
+                successMsg: 'מעולה שיילי! 2 + 6 = 8, בדיוק הגיל שלך! הספרה השלישית היא 8!'
+            },
+            {
+                id: 3,
+                icon: '🖼️',
+                title: 'התמונה של אבא יציק ואמא שובל!',
+                story: 'על הקיר תלויה התמונה המשפחתית היפה שלנו! אבא יציק ואמא שובל חוגגים יום הולדת והם בדיוק באותו גיל: שניהם בני 32! אם מחברים את שתי הספרות של הגיל שלהם (3 + 2), איזו ספרה מקבלים?',
+                hint: 'ספרו באצבעות: 3 אצבעות ועוד 2 אצבעות = ?',
+                answer: 5,
+                choices: [3, 4, 5, 6],
+                successMsg: 'אלופות! 3 + 2 = 5! הספרה הרביעית בקוד היא 5!'
+            }
+        ];
+
+        // ==========================================
+        // 3. THREE.JS 3D SCENE SETUP
+        // ==========================================
+        let scene, camera, renderer, raycaster, mouse;
+        let interactables = [];
+        let dreidels = [];
+        let menorahFlames = [];
+        let shabbatFlames = [];
+        let chocolateCoins = [];
+        let doorPivot;
+        let doorOpenProgress = 0;
+        let hoveredObject = null;
+
+        // Camera spherical orbit around room center
+        let cameraAngleY = 0;          // Horizontal rotation (radians)
+        let targetCameraAngleY = 0;
+        let cameraPitch = -0.18;       // Slight downward tilt
+        let targetCameraPitch = -0.18;
+        let isDragging = false;
+        let dragStartX = 0, dragStartY = 0;
+        let hasDraggedMoved = false;
+
+        function initThreeJS() {
+            const container = document.getElementById('canvas-container');
+
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x1e1b4b);
+            scene.fog = new THREE.FogExp2(0x1e1b4b, 0.025);
+
+            camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 100);
+            camera.position.set(0, 2.3, 4.2);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.appendChild(renderer.domElement);
+
+            raycaster = new THREE.Raycaster();
+            mouse = new THREE.Vector2();
+
+            setupLighting();
+            buildLivingRoom();
+            buildTableAndDonuts();     // Puzzle 0
+            buildSofaAndMayaToys();    // Puzzle 1
+            buildMenorahAndShabbat();  // Puzzle 2
+            buildFamilyPortrait();     // Puzzle 3
+            buildExitDoor();           // Door Lock
+            buildCelebrationCoins();
+
+            setupEvents();
+        }
+
+        function setupLighting() {
+            // Warm cozy ambient light
+            const ambientLight = new THREE.AmbientLight(0xfff3d6, 0.65);
+            scene.add(ambientLight);
+
+            // Ceiling chandelier warm light
+            const mainLight = new THREE.PointLight(0xffdfa0, 1.1, 20);
+            mainLight.position.set(0, 4.5, 0);
+            mainLight.castShadow = true;
+            mainLight.shadow.mapSize.width = 1024;
+            mainLight.shadow.mapSize.height = 1024;
+            scene.add(mainLight);
+
+            // Soft blue Hanukkah accent glow from window/menorah area
+            const blueGlow = new THREE.PointLight(0x60a5fa, 0.5, 12);
+            blueGlow.position.set(-3.5, 2.5, -2.5);
+            scene.add(blueGlow);
+        }
+
+        // Helper to create text textures for 3D signs/paintings
+        function createTextCanvasTexture(bgColor, borderColor, lines) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 384;
+            const ctx = canvas.getContext('2d');
+
+            // Background
+            ctx.fillStyle = bgColor;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Decorative border
+            ctx.strokeStyle = borderColor;
+            ctx.lineWidth = 18;
+            ctx.strokeRect(14, 14, canvas.width - 28, canvas.height - 28);
+
+            // Draw lines
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            lines.forEach(item => {
+                ctx.font = item.font || 'bold 36px Rubik, sans-serif';
+                ctx.fillStyle = item.color || '#1e1b4b';
+                ctx.fillText(item.text, canvas.width / 2, item.y);
+            });
+
+            const texture = new THREE.CanvasTexture(canvas);
+            return texture;
+        }
+
+        function buildLivingRoom() {
+            // Floor (Warm wooden parquet)
+            const floorGeo = new THREE.PlaneGeometry(12, 12);
+            const floorMat = new THREE.MeshStandardMaterial({ color: 0xb47b49, roughness: 0.7 });
+            const floor = new THREE.Mesh(floorGeo, floorMat);
+            floor.rotation.x = -Math.PI / 2;
+            floor.receiveShadow = true;
+            scene.add(floor);
+
+            // Festive Blue & Gold Rug in center
+            const rugGeo = new THREE.CylinderGeometry(2.6, 2.6, 0.03, 48);
+            const rugMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.9 });
+            const rug = new THREE.Mesh(rugGeo, rugMat);
+            rug.position.set(0, 0.015, 0.2);
+            rug.receiveShadow = true;
+            scene.add(rug);
+
+            const rugBorderGeo = new THREE.RingGeometry(2.35, 2.55, 48);
+            const rugBorderMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, side: THREE.DoubleSide });
+            const rugBorder = new THREE.Mesh(rugBorderGeo, rugBorderMat);
+            rugBorder.rotation.x = -Math.PI / 2;
+            rugBorder.position.set(0, 0.035, 0.2);
+            scene.add(rugBorder);
+
+            // Walls (Cream / Warm Vanilla)
+            const wallMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.85 });
+
+            // Front Wall (North, z = -5)
+            const frontWall = new THREE.Mesh(new THREE.BoxGeometry(12, 5.5, 0.3), wallMat);
+            frontWall.position.set(0, 2.75, -5);
+            frontWall.receiveShadow = true;
+            scene.add(frontWall);
+
+            // Back Wall (South, z = 5)
+            const backWall = new THREE.Mesh(new THREE.BoxGeometry(12, 5.5, 0.3), wallMat);
+            backWall.position.set(0, 2.75, 5);
+            backWall.receiveShadow = true;
+            scene.add(backWall);
+
+            // Left Wall (West, x = -5)
+            const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.3, 5.5, 12), wallMat);
+            leftWall.position.set(-5, 2.75, 0);
+            leftWall.receiveShadow = true;
+            scene.add(leftWall);
+
+            // Right Wall (East, x = 5)
+            const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.3, 5.5, 12), wallMat);
+            rightWall.position.set(5, 2.75, 0);
+            rightWall.receiveShadow = true;
+            scene.add(rightWall);
+
+            // Ceiling
+            const ceiling = new THREE.Mesh(
+                new THREE.PlaneGeometry(12, 12),
+                new THREE.MeshStandardMaterial({ color: 0xfffbeb })
+            );
+            ceiling.rotation.x = Math.PI / 2;
+            ceiling.position.y = 5.4;
+            scene.add(ceiling);
+
+            // Festive Hanukkah Banner on Front Wall
+            const bannerTex = createTextCanvasTexture('#1e3a8a', '#fbbf24', [
+                { text: '🕎 חג חנוכה שמח ושבת שלום! 🕯️', font: 'bold 30px Rubik, sans-serif', color: '#fde047', y: 120 },
+                { text: 'משפחת שיילי • מיה • יציק • שובל', font: 'bold 28px Rubik, sans-serif', color: '#ffffff', y: 240 }
+            ]);
+            const banner = new THREE.Mesh(
+                new THREE.BoxGeometry(4.4, 1.1, 0.08),
+                new THREE.MeshStandardMaterial({ map: bannerTex })
+            );
+            banner.position.set(0, 4.1, -4.82);
+            scene.add(banner);
+
+            // Night Window on Left Wall showing stars & moon
+            const winFrame = new THREE.Mesh(
+                new THREE.BoxGeometry(0.15, 2.0, 2.2),
+                new THREE.MeshStandardMaterial({ color: 0x78350f })
+            );
+            winFrame.position.set(-4.85, 2.7, -1.8);
+            scene.add(winFrame);
+
+            const winGlassTex = createTextCanvasTexture('#0f172a', '#38bdf8', [
+                { text: '🌙   ✨   ⭐', font: '48px sans-serif', color: '#fef08a', y: 120 },
+                { text: '✨  מוצאי שבת  ✨', font: 'bold 32px Rubik, sans-serif', color: '#bae6fd', y: 250 }
+            ]);
+            const winGlass = new THREE.Mesh(
+                new THREE.BoxGeometry(0.18, 1.75, 1.95),
+                new THREE.MeshStandardMaterial({ map: winGlassTex, emissive: 0x1e293b })
+            );
+            winGlass.position.set(-4.83, 2.7, -1.8);
+            scene.add(winGlass);
+        }
+
+        // Helper to register clickable objects with a glowing beacon ring
+        function registerInteractable(group, name, type, index = null) {
+            group.userData = { name, type, index };
+            interactables.push(group);
+
+            // Add subtle floating golden ring/star above object so kids easily spot it
+            const beaconGeo = new THREE.OctahedronGeometry(0.14, 0);
+            const beaconMat = new THREE.MeshStandardMaterial({
+                color: 0xfbbf24,
+                emissive: 0xf59e0b,
+                emissiveIntensity: 0.7
+            });
+            const beacon = new THREE.Mesh(beaconGeo, beaconMat);
+            beacon.position.y = group.userData.beaconHeight || 1.3;
+            beacon.userData.isBeacon = true;
+            beacon.userData.baseY = beacon.position.y;
+            group.add(beacon);
+        }
+
+        // PUZZLE 0: Dining Table with Sufganiyot (Donuts) & Latkes
+        function buildTableAndDonuts() {
+            const tableGroup = new THREE.Group();
+            tableGroup.position.set(-2.1, 0, -2.6);
+
+            // Table Top
+            const top = new THREE.Mesh(
+                new THREE.CylinderGeometry(1.15, 1.15, 0.1, 32),
+                new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 }) // White Shabbat tablecloth
+            );
+            top.position.y = 0.85;
+            top.castShadow = true;
+            top.receiveShadow = true;
+            tableGroup.add(top);
+
+            // Table Leg & Base
+            const leg = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.14, 0.18, 0.85, 16),
+                new THREE.MeshStandardMaterial({ color: 0x78350f })
+            );
+            leg.position.y = 0.425;
+            tableGroup.add(leg);
+
+            const base = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.55, 0.6, 0.08, 24),
+                new THREE.MeshStandardMaterial({ color: 0x78350f })
+            );
+            base.position.y = 0.04;
+            tableGroup.add(base);
+
+            // Silver Tray of Sufganiyot
+            const tray = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.55, 0.48, 0.05, 24),
+                new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.6, roughness: 0.2 })
+            );
+            tray.position.set(0, 0.92, 0);
+            tableGroup.add(tray);
+
+            // 7 Remaining Sufganiyot (3 eaten by Dad Itzik!)
+            const donutMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.6 });
+            const sugarMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
+            const jellyMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.2 });
+
+            const positions = [
+                [0, 0], [0.26, 0.12], [-0.26, 0.12],
+                [0.24, -0.18], [-0.24, -0.18], [0, 0.28], [0, -0.28]
+            ];
+
+            positions.forEach(([dx, dz]) => {
+                const donut = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 12), donutMat);
+                donut.scale.set(1, 0.68, 1);
+                donut.position.set(dx, 0.99, dz);
+                donut.castShadow = true;
+                tableGroup.add(donut);
+
+                // Powdered sugar top
+                const sugar = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 0.015, 12), sugarMat);
+                sugar.position.set(dx, 1.06, dz);
+                tableGroup.add(sugar);
+
+                // Red strawberry jam dot
+                const jam = new THREE.Mesh(new THREE.SphereGeometry(0.025, 10, 10), jellyMat);
+                jam.position.set(dx, 1.07, dz);
+                tableGroup.add(jam);
+            });
+
+            tableGroup.userData.beaconHeight = 1.55;
+            registerInteractable(tableGroup, '🍩 מגש הסופגניות של אבא יציק (לחצו!)', 'puzzle', 0);
+            scene.add(tableGroup);
+        }
+
+        // PUZZLE 1: Colorful Sofa & Maya's (3yo) Toys + 3 Spinning Dreidels
+        function buildSofaAndMayaToys() {
+            // Cozy Blue Sofa on Left-Front
+            const sofaGroup = new THREE.Group();
+            sofaGroup.position.set(-3.4, 0, 1.3);
+            sofaGroup.rotation.y = Math.PI / 2;
+
+            const sofaMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.8 });
+            const cushionMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.7 });
+
+            const seat = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.45, 0.95), sofaMat);
+            seat.position.y = 0.25;
+            seat.castShadow = true;
+            sofaGroup.add(seat);
+
+            const backrest = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.85, 0.25), sofaMat);
+            backrest.position.set(0, 0.65, -0.35);
+            backrest.castShadow = true;
+            sofaGroup.add(backrest);
+
+            const armL = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.65, 0.95), sofaMat);
+            armL.position.set(-1.15, 0.45, 0);
+            sofaGroup.add(armL);
+
+            const armR = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.65, 0.95), sofaMat);
+            armR.position.set(1.15, 0.45, 0);
+            sofaGroup.add(armR);
+
+            // Cute Yellow Pillow
+            const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.4, 0.18), cushionMat);
+            pillow.position.set(-0.65, 0.62, -0.15);
+            pillow.rotation.z = 0.15;
+            sofaGroup.add(pillow);
+
+            scene.add(sofaGroup);
+
+            // Maya's Toy Corner (Interactive Puzzle 1)
+            const toysGroup = new THREE.Group();
+            toysGroup.position.set(-2.0, 0, 1.4);
+
+            // Teddy Bear (Brown spheres)
+            const bearMat = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.9 });
+            const bearBody = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 16), bearMat);
+            bearBody.position.set(0, 0.22, 0);
+            bearBody.castShadow = true;
+            toysGroup.add(bearBody);
+
+            const bearHead = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 16), bearMat);
+            bearHead.position.set(0, 0.5, 0.03);
+            toysGroup.add(bearHead);
+
+            const earL = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 12), bearMat);
+            earL.position.set(-0.12, 0.63, 0.03);
+            toysGroup.add(earL);
+
+            const earR = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 12), bearMat);
+            earR.position.set(0.12, 0.63, 0.03);
+            toysGroup.add(earR);
+
+            // Pink Bow on Teddy Bear for Maya!
+            const bow = new THREE.Mesh(
+                new THREE.BoxGeometry(0.12, 0.05, 0.04),
+                new THREE.MeshStandardMaterial({ color: 0xec4899 })
+            );
+            bow.position.set(0, 0.36, 0.17);
+            toysGroup.add(bow);
+
+            // 3 Spinning Colorful Dreidels around Maya's Teddy Bear!
+            const dreidelColors = [0xec4899, 0x10b981, 0x8b5cf6];
+            const dreidelOffsets = [
+                [-0.45, 0.25],
+                [0.45, 0.2],
+                [0.05, -0.45]
+            ];
+
+            dreidelOffsets.forEach(([ox, oz], idx) => {
+                const dGroup = new THREE.Group();
+                dGroup.position.set(ox, 0.25, oz);
+
+                const body = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.22, 0.24, 0.22),
+                    new THREE.MeshStandardMaterial({ color: dreidelColors[idx], roughness: 0.3 })
+                );
+                body.position.y = 0.14;
+                body.castShadow = true;
+                dGroup.add(body);
+
+                const tip = new THREE.Mesh(
+                    new THREE.ConeGeometry(0.14, 0.16, 4),
+                    new THREE.MeshStandardMaterial({ color: 0xfbbf24 })
+                );
+                tip.rotation.x = Math.PI;
+                tip.rotation.y = Math.PI / 4;
+                tip.position.y = -0.05;
+                dGroup.add(tip);
+
+                const handle = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.03, 0.03, 0.16, 12),
+                    new THREE.MeshStandardMaterial({ color: 0xfbbf24 })
+                );
+                handle.position.y = 0.32;
+                dGroup.add(handle);
+
+                toysGroup.add(dGroup);
+                dreidels.push(dGroup);
+            });
+
+            toysGroup.userData.beaconHeight = 1.15;
+            registerInteractable(toysGroup, '🧸 פינת הצעצועים והסביבונים של מיה (לחצו!)', 'puzzle', 1);
+            scene.add(toysGroup);
+        }
+
+        // PUZZLE 2: Credenza with Hanukkah Menorah (Hanukkiyah) & 2 Shabbat Candlesticks
+        function buildMenorahAndShabbat() {
+            const shelfGroup = new THREE.Group();
+            shelfGroup.position.set(2.2, 0, -2.7);
+
+            // Wooden Sideboard / Credenza
+            const cabinet = new THREE.Mesh(
+                new THREE.BoxGeometry(2.2, 0.9, 0.75),
+                new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.6 })
+            );
+            cabinet.position.y = 0.45;
+            cabinet.castShadow = true;
+            cabinet.receiveShadow = true;
+            shelfGroup.add(cabinet);
+
+            // White Runner Cloth
+            const runner = new THREE.Mesh(
+                new THREE.BoxGeometry(2.0, 0.02, 0.65),
+                new THREE.MeshStandardMaterial({ color: 0xffffff })
+            );
+            runner.position.y = 0.91;
+            shelfGroup.add(runner);
+
+            // --- 2 SHABBAT CANDLESTICKS (Left side of credenza) ---
+            const silverMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, metalness: 0.8, roughness: 0.2 });
+            const whiteCandleMat = new THREE.MeshStandardMaterial({ color: 0xffffff });
+            const flameMat = new THREE.MeshBasicMaterial({ color: 0xff9900 });
+
+            [-0.72, -0.48].forEach(xPos => {
+                const holder = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.08, 0.22, 16), silverMat);
+                holder.position.set(xPos, 1.02, 0);
+                shelfGroup.add(holder);
+
+                const candle = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.22, 12), whiteCandleMat);
+                candle.position.set(xPos, 1.24, 0);
+                shelfGroup.add(candle);
+
+                const flame = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 10), flameMat);
+                flame.scale.set(0.7, 1.5, 0.7);
+                flame.position.set(xPos, 1.39, 0);
+                shelfGroup.add(flame);
+                shabbatFlames.push(flame);
+            });
+
+            // --- GOLDEN HANUKKIYAH (Right side of credenza) ---
+            const goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.75, roughness: 0.25 });
+
+            // Menorah Base & Stem
+            const mBase = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 0.08, 20), goldMat);
+            mBase.position.set(0.35, 0.95, 0);
+            shelfGroup.add(mBase);
+
+            const mStem = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.45, 16), goldMat);
+            mStem.position.set(0.35, 1.18, 0);
+            shelfGroup.add(mStem);
+
+            // Horizontal Bar for 8 candles
+            const mBar = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.045, 0.05), goldMat);
+            mBar.position.set(0.35, 1.38, 0);
+            shelfGroup.add(mBar);
+
+            // Shamash (Center elevated)
+            const shamashHolder = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.14, 12), goldMat);
+            shamashHolder.position.set(0.35, 1.48, 0.05);
+            shelfGroup.add(shamashHolder);
+
+            const shamashCandle = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.02, 0.02, 0.18, 12),
+                new THREE.MeshStandardMaterial({ color: 0x3b82f6 })
+            );
+            shamashCandle.position.set(0.35, 1.62, 0.05);
+            shelfGroup.add(shamashCandle);
+
+            const shamashFlame = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 10), flameMat);
+            shamashFlame.scale.set(0.7, 1.5, 0.7);
+            shamashFlame.position.set(0.35, 1.74, 0.05);
+            shelfGroup.add(shamashFlame);
+            menorahFlames.push(shamashFlame);
+
+            // 8 Candle Holders (5 lit for 5th night of Hanukkah, 3 light up on Victory!)
+            const branchOffsets = [-0.42, -0.30, -0.18, -0.06, 0.06, 0.18, 0.30, 0.42];
+            const candleColors = [0xec4899, 0x10b981, 0x3b82f6, 0xf97316, 0x8b5cf6, 0x06b6d4, 0xef4444, 0xeab308];
+
+            branchOffsets.forEach((bx, idx) => {
+                const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.025, 0.06, 12), goldMat);
+                cup.position.set(0.35 + bx, 1.43, 0);
+                shelfGroup.add(cup);
+
+                const candle = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.018, 0.018, 0.16, 12),
+                    new THREE.MeshStandardMaterial({ color: candleColors[idx] })
+                );
+                candle.position.set(0.35 + bx, 1.53, 0);
+                shelfGroup.add(candle);
+
+                const flame = new THREE.Mesh(new THREE.SphereGeometry(0.028, 10, 10), flameMat);
+                flame.scale.set(0.7, 1.5, 0.7);
+                flame.position.set(0.35 + bx, 1.64, 0);
+                // First 5 candles lit initially (5th night), remaining 3 light up on victory!
+                flame.visible = idx < 5;
+                flame.userData.isExtraNight = idx >= 5;
+                shelfGroup.add(flame);
+                menorahFlames.push(flame);
+            });
+
+            shelfGroup.userData.beaconHeight = 2.05;
+            registerInteractable(shelfGroup, '🕯️ החנוכייה ונרות השבת של אמא שובל (לחצו!)', 'puzzle', 2);
+            scene.add(shelfGroup);
+        }
+
+        // PUZZLE 3: Funny Family Portrait on Right Wall
+        function buildFamilyPortrait() {
+            const frameGroup = new THREE.Group();
+            frameGroup.position.set(4.82, 2.55, 0.4);
+            frameGroup.rotation.y = -Math.PI / 2;
+
+            // Golden Frame
+            const frame = new THREE.Mesh(
+                new THREE.BoxGeometry(2.3, 1.75, 0.1),
+                new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.5, roughness: 0.3 })
+            );
+            frameGroup.add(frame);
+
+            // Family Portrait Canvas
+            const portraitTex = createTextCanvasTexture('#fffbeb', '#2563eb', [
+                { text: '👨‍👩‍👧‍👧 המשפחה הכי אלופה!', font: 'bold 30px Rubik, sans-serif', color: '#1e3a8a', y: 75 },
+                { text: '👨 יציק (32)   👩 שובל (32)', font: 'bold 28px Rubik, sans-serif', color: '#b45309', y: 165 },
+                { text: '👧 שיילי (8)    👶 מיה (3)', font: 'bold 28px Rubik, sans-serif', color: '#be185d', y: 245 },
+                { text: '🍩 חג שמח ושבת שלום! 🕎', font: 'bold 24px Rubik, sans-serif', color: '#047857', y: 320 }
+            ]);
+
+            const art = new THREE.Mesh(
+                new THREE.PlaneGeometry(2.05, 1.5),
+                new THREE.MeshStandardMaterial({ map: portraitTex })
+            );
+            art.position.z = 0.06;
+            frameGroup.add(art);
+
+            frameGroup.userData.beaconHeight = 1.15;
+            registerInteractable(frameGroup, '🖼️ התמונה המשפחתית שלנו (לחצו!)', 'puzzle', 3);
+            scene.add(frameGroup);
+        }
+
+        // EXIT DOOR (On Back/Right-Back Wall or Front-Center Wall)
+        // Let's place the Exit Door prominently on the Right-Center / Front-Right so it's easy to find!
+        function buildExitDoor() {
+            const doorContainer = new THREE.Group();
+            doorContainer.position.set(0, 0, -4.82);
+
+            // Door Frame
+            const frameMat = new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.5 });
+            const topFrame = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.15, 0.25), frameMat);
+            topFrame.position.set(0, 2.75, 0);
+            doorContainer.add(topFrame);
+
+            const leftPost = new THREE.Mesh(new THREE.BoxGeometry(0.15, 2.75, 0.25), frameMat);
+            leftPost.position.set(-0.78, 1.375, 0);
+            doorContainer.add(leftPost);
+
+            const rightPost = new THREE.Mesh(new THREE.BoxGeometry(0.15, 2.75, 0.25), frameMat);
+            rightPost.position.set(0.78, 1.375, 0);
+            doorContainer.add(rightPost);
+
+            // Glowing Gift Room Behind the Door (Revealed when opened!)
+            const partyBgTex = createTextCanvasTexture('#fef08a', '#f59e0b', [
+                { text: '🎁 מסיבת החנוכה! 🎁', font: 'bold 34px Rubik, sans-serif', color: '#b45309', y: 130 },
+                { text: 'כל הכבוד משפחה!', font: 'bold 30px Rubik, sans-serif', color: '#1e3a8a', y: 240 }
+            ]);
+            const behindDoor = new THREE.Mesh(
+                new THREE.PlaneGeometry(1.42, 2.68),
+                new THREE.MeshStandardMaterial({ map: partyBgTex, emissive: 0xfef08a, emissiveIntensity: 0.4 })
+            );
+            behindDoor.position.set(0, 1.34, -0.05);
+            doorContainer.add(behindDoor);
+
+            // Door Pivot (Hinged on the left)
+            doorPivot = new THREE.Group();
+            doorPivot.position.set(-0.7, 0, 0.04);
+
+            const doorMesh = new THREE.Mesh(
+                new THREE.BoxGeometry(1.4, 2.68, 0.12),
+                new THREE.MeshStandardMaterial({ color: 0x9a3412, roughness: 0.45 })
+            );
+            doorMesh.position.set(0.7, 1.34, 0);
+            doorMesh.castShadow = true;
+            doorPivot.add(doorMesh);
+
+            // Door Sign
+            const signTex = createTextCanvasTexture('#1e1b4b', '#fbbf24', [
+                { text: '🔐 דלת המסיבה', font: 'bold 36px Rubik, sans-serif', color: '#fde047', y: 130 },
+                { text: 'נדרש קוד בן 4 ספרות', font: 'bold 28px Rubik, sans-serif', color: '#ffffff', y: 245 }
+            ]);
+            const sign = new THREE.Mesh(
+                new THREE.PlaneGeometry(0.95, 0.65),
+                new THREE.MeshStandardMaterial({ map: signTex })
+            );
+            sign.position.set(0.7, 1.85, 0.07);
+            doorPivot.add(sign);
+
+            // Golden Keypad Box on Door
+            const keypadBox = new THREE.Mesh(
+                new THREE.BoxGeometry(0.28, 0.38, 0.08),
+                new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.7, roughness: 0.2 })
+            );
+            keypadBox.position.set(1.18, 1.25, 0.07);
+            doorPivot.add(keypadBox);
+
+            // Door Handle
+            const handle = new THREE.Mesh(
+                new THREE.SphereGeometry(0.06, 16, 16),
+                new THREE.MeshStandardMaterial({ color: 0xfef08a, metalness: 0.8 })
+            );
+            handle.position.set(1.22, 1.0, 0.1);
+            doorPivot.add(handle);
+
+            doorContainer.add(doorPivot);
+            doorContainer.userData.beaconHeight = 3.05;
+            registerInteractable(doorContainer, '🚪 דלת היציאה למסיבה (לחצו להזנת קוד!)', 'door');
+            scene.add(doorContainer);
+        }
+
+        // Chocolate Gelt Coins for Victory Celebration
+        function buildCelebrationCoins() {
+            const coinGeo = new THREE.CylinderGeometry(0.14, 0.14, 0.03, 20);
+            const coinMat = new THREE.MeshStandardMaterial({
+                color: 0xfbbf24,
+                metalness: 0.85,
+                roughness: 0.15,
+                emissive: 0xd97706,
+                emissiveIntensity: 0.25
+            });
+
+            for (let i = 0; i < 65; i++) {
+                const coin = new THREE.Mesh(coinGeo, coinMat);
+                coin.position.set(
+                    (Math.random() - 0.5) * 7,
+                    5 + Math.random() * 6,
+                    (Math.random() - 0.5) * 7
+                );
+                coin.rotation.x = Math.random() * Math.PI;
+                coin.rotation.z = Math.random() * Math.PI;
+                coin.userData = {
+                    fallSpeed: 0.03 + Math.random() * 0.04,
+                    rotSpeed: 0.04 + Math.random() * 0.06
+                };
+                coin.visible = false;
+                scene.add(coin);
+                chocolateCoins.push(coin);
+            }
+        }
+
+        // ==========================================
+        // 4. INTERACTION, RAYCASTING & CONTROLS
+        // ==========================================
+        function setupEvents() {
+            const dom = renderer.domElement;
+
+            // Mouse & Touch Camera Dragging
+            dom.addEventListener('pointerdown', (e) => {
+                isDragging = true;
+                hasDraggedMoved = false;
+                dragStartX = e.clientX;
+                dragStartY = e.clientY;
+            });
+
+            window.addEventListener('pointermove', (e) => {
+                updateMouseCoords(e);
+
+                if (isDragging) {
+                    const dx = e.clientX - dragStartX;
+                    const dy = e.clientY - dragStartY;
+                    if (Math.abs(dx) > 5 || Math.abs(dy) > 5) {
+                        hasDraggedMoved = true;
+                    }
+                    targetCameraAngleY += dx * 0.0055;
+                    targetCameraPitch = Math.max(-0.45, Math.min(0.25, targetCameraPitch - dy * 0.004));
+                    dragStartX = e.clientX;
+                    dragStartY = e.clientY;
+                } else {
+                    checkHover(e);
+                }
+            });
+
+            window.addEventListener('pointerup', (e) => {
+                if (isDragging && !hasDraggedMoved) {
+                    handleSceneClick(e);
+                }
+                isDragging = false;
+            });
+
+            // Keyboard Arrow Keys / WASD for smooth camera rotation
+            window.addEventListener('keydown', (e) => {
+                if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+                    rotateCameraBy(-0.25);
+                } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+                    rotateCameraBy(0.25);
+                }
+            });
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        }
+
+        function updateMouseCoords(e) {
+            mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        }
+
+        function findInteractableParent(obj) {
+            let curr = obj;
+            while (curr) {
+                if (curr.userData && curr.userData.type) return curr;
+                curr = curr.parent;
+            }
+            return null;
+        }
+
+        function checkHover(e) {
+            if (!gameState.started) return;
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(interactables, true);
+            const label = document.getElementById('hover-label');
+
+            if (intersects.length > 0) {
+                const target = findInteractableParent(intersects[0].object);
+                if (target) {
+                    hoveredObject = target;
+                    document.body.style.cursor = 'pointer';
+                    label.textContent = target.userData.name;
+                    label.style.left = `${e.clientX}px`;
+                    label.style.top = `${e.clientY - 14}px`;
+                    label.classList.remove('hidden');
+                    return;
+                }
+            }
+            hoveredObject = null;
+            document.body.style.cursor = 'grab';
+            label.classList.add('hidden');
+        }
+
+        function handleSceneClick(e) {
+            if (!gameState.started) return;
+            updateMouseCoords(e);
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(interactables, true);
+
+            if (intersects.length > 0) {
+                const target = findInteractableParent(intersects[0].object);
+                if (target) {
+                    playClickSound();
+                    if (target.userData.type === 'puzzle') {
+                        openPuzzleModal(target.userData.index);
+                    } else if (target.userData.type === 'door') {
+                        openDoorModal();
+                    }
+                }
+            }
+        }
+
+        function rotateCameraBy(deltaAngle) {
+            playClickSound();
+            targetCameraAngleY += deltaAngle;
+        }
+
+        function resetCameraView() {
+            playClickSound();
+            targetCameraAngleY = 0;
+            targetCameraPitch = -0.18;
+        }
+
+        // ==========================================
+        // 5. UI MODALS & GAME LOGIC
+        // ==========================================
+        function startGame() {
+            initAudio();
+            playSuccessSound();
+            gameState.started = true;
+            document.getElementById('intro-modal').classList.add('hidden');
+        }
+
+        function closeAllModals() {
+            playClickSound();
+            document.getElementById('puzzle-modal').classList.add('hidden');
+            document.getElementById('puzzle-modal').classList.remove('flex');
+            document.getElementById('door-modal').classList.add('hidden');
+            document.getElementById('door-modal').classList.remove('flex');
+        }
+
+        function openPuzzleModal(index) {
+            gameState.activePuzzleIndex = index;
+            const p = PUZZLES[index];
+
+            document.getElementById('puzzle-icon').textContent = p.icon;
+            document.getElementById('puzzle-title').textContent = p.title;
+            document.getElementById('puzzle-story').textContent = p.story;
+            document.getElementById('puzzle-hint-box').textContent = '💡 ' + p.hint;
+            document.getElementById('puzzle-hint-box').classList.add('hidden');
+
+            const feedback = document.getElementById('puzzle-feedback');
+            if (gameState.solved[index]) {
+                feedback.textContent = '✅ ' + p.successMsg;
+                feedback.className = 'min-h-[28px] text-base font-extrabold mb-3 text-emerald-700';
+            } else {
+                feedback.textContent = '';
+            }
+
+            const choicesContainer = document.getElementById('puzzle-choices');
+            choicesContainer.innerHTML = '';
+
+            p.choices.forEach(num => {
+                const btn = document.createElement('button');
+                btn.textContent = num;
+                btn.className = 'btn-bounce py-3 rounded-2xl bg-indigo-100 hover:bg-indigo-200 text-indigo-950 font-black text-2xl border-b-4 border-indigo-300 shadow';
+                if (gameState.solved[index] && num === p.answer) {
+                    btn.className = 'py-3 rounded-2xl bg-emerald-500 text-white font-black text-2xl border-b-4 border-emerald-700 shadow';
+                }
+                btn.onclick = () => submitPuzzleAnswer(index, num);
+                choicesContainer.appendChild(btn);
+            });
+
+            const modal = document.getElementById('puzzle-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function toggleHint() {
+            playClickSound();
+            document.getElementById('puzzle-hint-box').classList.toggle('hidden');
+        }
+
+        function submitPuzzleAnswer(index, chosenNum) {
+            const p = PUZZLES[index];
+            const feedback = document.getElementById('puzzle-feedback');
+
+            if (chosenNum === p.answer) {
+                playSuccessSound();
+                gameState.solved[index] = true;
+                feedback.textContent = '🎉 ' + p.successMsg;
+                feedback.className = 'min-h-[28px] text-base font-extrabold mb-3 text-emerald-700';
+
+                // Update top HUD code slot
+                const hudSlot = document.getElementById(`hud-digit-${index}`);
+                hudSlot.textContent = p.answer;
+                hudSlot.classList.add('solved');
+
+                // Highlight winning button
+                openPuzzleModal(index);
+
+                // Check if all 4 solved
+                if (gameState.solved.every(Boolean)) {
+                    document.getElementById('helper-banner').textContent = '🌟 מצאתן את כל 4 הספרות! עכשיו לחצו על הדלת הירוקה והקישו את הקוד!';
+                }
+            } else {
+                playErrorSound();
+                feedback.textContent = '🙈 אופס, נסו שוב! לחצו על "צריכה רמז?" לעזרה.';
+                feedback.className = 'min-h-[28px] text-base font-extrabold mb-3 text-rose-600';
+            }
+        }
+
+        // Door Keypad Functions
+        function openDoorModal() {
+            if (gameState.victory) {
+                document.getElementById('victory-modal').classList.remove('hidden');
+                document.getElementById('victory-modal').classList.add('flex');
+                return;
+            }
+            document.getElementById('door-feedback').textContent = '';
+            updateKeypadDisplay();
+            const modal = document.getElementById('door-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function pressKey(digit) {
+            playClickSound();
+            if (gameState.keypadInput.length < 4) {
+                gameState.keypadInput.push(digit);
+                updateKeypadDisplay();
+            }
+        }
+
+        function clearKeypad() {
+            playClickSound();
+            gameState.keypadInput = [];
+            document.getElementById('door-feedback').textContent = '';
+            updateKeypadDisplay();
+        }
+
+        function updateKeypadDisplay() {
+            for (let i = 0; i < 4; i++) {
+                const el = document.getElementById(`pad-display-${i}`);
+                el.textContent = gameState.keypadInput[i] !== undefined ? gameState.keypadInput[i] : '-';
+            }
+        }
+
+        function checkDoorCode() {
+            const feedback = document.getElementById('door-feedback');
+            if (gameState.keypadInput.length < 4) {
+                playErrorSound();
+                feedback.textContent = 'צריך להקיש 4 ספרות!';
+                return;
+            }
+
+            const isCorrect = gameState.keypadInput.every((val, idx) => val === SECRET_CODE[idx]);
+            if (isCorrect) {
+                triggerVictory();
+            } else {
+                playErrorSound();
+                feedback.textContent = '❌ הקוד שגוי! בדקו שוב את 4 החידות בחדר.';
+                gameState.keypadInput = [];
+                setTimeout(updateKeypadDisplay, 600);
+            }
+        }
+
+        function triggerVictory() {
+            gameState.victory = true;
+            closeAllModals();
+            playMaozTzurFanfare();
+
+            // Light up ALL 8 candles on the Hanukkiyah!
+            menorahFlames.forEach(f => {
+                f.visible = true;
+                f.scale.set(1.1, 2.0, 1.1);
+            });
+
+            // Make chocolate coins rain down!
+            chocolateCoins.forEach(c => {
+                c.visible = true;
+            });
+
+            // Show celebratory modal after door swings open slightly
+            setTimeout(() => {
+                const vModal = document.getElementById('victory-modal');
+                vModal.classList.remove('hidden');
+                vModal.classList.add('flex');
+            }, 900);
+        }
+
+        function hideVictoryBannerToWatch() {
+            playClickSound();
+            document.getElementById('victory-modal').classList.add('hidden');
+            document.getElementById('victory-modal').classList.remove('flex');
+            document.getElementById('helper-banner').textContent = '🎉 חג חנוכה שמח! לחצו על "לדלת" בכל רגע כדי לראות שוב את הברכה.';
+        }
+
+        function resetGame() {
+            playClickSound();
+            gameState.solved = [false, false, false, false];
+            gameState.keypadInput = [];
+            gameState.victory = false;
+            doorOpenProgress = 0;
+            if (doorPivot) doorPivot.rotation.y = 0;
+
+            for (let i = 0; i < 4; i++) {
+                const slot = document.getElementById(`hud-digit-${i}`);
+                slot.textContent = '?';
+                slot.classList.remove('solved');
+            }
+
+            menorahFlames.forEach(f => {
+                if (f.userData.isExtraNight) f.visible = false;
+                f.scale.set(0.7, 1.5, 0.7);
+            });
+
+            chocolateCoins.forEach(c => {
+                c.visible = false;
+                c.position.y = 5 + Math.random() * 6;
+            });
+
+            document.getElementById('victory-modal').classList.add('hidden');
+            document.getElementById('victory-modal').classList.remove('flex');
+            document.getElementById('helper-banner').textContent = '👆 לחצו על החפצים הזוהרים בחדר (או סובבו את המבט עם הכפתורים למטה)';
+            resetCameraView();
+        }
+
+        // ==========================================
+        // 6. MAIN ANIMATION LOOP
+        // ==========================================
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const elapsed = clock.getElapsedTime();
+
+            // Smooth camera orbit interpolation
+            cameraAngleY += (targetCameraAngleY - cameraAngleY) * 0.08;
+            cameraPitch += (targetCameraPitch - cameraPitch) * 0.08;
+
+            // Position camera near center-back of living room looking outward
+            const radius = 2.6;
+            camera.position.x = Math.sin(cameraAngleY) * radius;
+            camera.position.z = Math.cos(cameraAngleY) * radius;
+            camera.position.y = 2.25;
+
+            const lookTarget = new THREE.Vector3(
+                -Math.sin(cameraAngleY) * 4,
+                2.25 + Math.sin(cameraPitch) * 4,
+                -Math.cos(cameraAngleY) * 4
+            );
+            camera.lookAt(lookTarget);
+
+            // Spin Maya's 3 dreidels (faster during victory!)
+            const dreidelSpeed = gameState.victory ? 0.16 : 0.055;
+            dreidels.forEach((d, idx) => {
+                d.rotation.y += dreidelSpeed * (idx % 2 === 0 ? 1 : -1);
+                d.position.y = 0.25 + Math.sin(elapsed * 3 + idx) * 0.03;
+            });
+
+            // Flicker Menorah & Shabbat candle flames
+            [...menorahFlames, ...shabbatFlames].forEach((flame, idx) => {
+                if (flame.visible) {
+                    const flicker = 1 + Math.sin(elapsed * 12 + idx * 1.7) * 0.14;
+                    flame.scale.y = (gameState.victory ? 1.9 : 1.5) * flicker;
+                }
+            });
+
+            // Bobbing golden beacons above interactable objects
+            interactables.forEach((group, idx) => {
+                group.children.forEach(child => {
+                    if (child.userData && child.userData.isBeacon) {
+                        child.rotation.y = elapsed * 2;
+                        child.position.y = child.userData.baseY + Math.sin(elapsed * 3 + idx) * 0.08;
+                    }
+                });
+            });
+
+            // Swing Exit Door open on victory
+            if (gameState.victory && doorOpenProgress < 1) {
+                doorOpenProgress = Math.min(1, doorOpenProgress + 0.02);
+                doorPivot.rotation.y = -doorOpenProgress * (Math.PI * 0.58);
+            }
+
+            // Rain down chocolate Gelt coins on victory
+            if (gameState.victory) {
+                chocolateCoins.forEach(coin => {
+                    coin.position.y -= coin.userData.fallSpeed;
+                    coin.rotation.x += coin.userData.rotSpeed;
+                    coin.rotation.y += coin.userData.rotSpeed;
+                    if (coin.position.y < 0.1) {
+                        coin.position.y = 6 + Math.random() * 3;
+                    }
+                });
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        window.__start = function () {
+            initThreeJS();
+            animate();
+        };
+    </script>
+
+<script>(function(){var s=function(){if(window.__started)return;window.__started=1;window.__start&&window.__start()};if(document.readyState!=="loading")setTimeout(s,0);else document.addEventListener("DOMContentLoaded",s);window.addEventListener("load",s)})()</script>
+
+<a id="club-back" href="../index.html#products-shelf" style="position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:2147483647;background:#fff;color:#1d2433;border:2px solid #cfe0f0;border-radius:999px;padding:8px 18px;font:600 15px/1.2 Arial,sans-serif;text-decoration:none;direction:rtl;box-shadow:0 3px 0 #cfe0f0">→ חזרה לאתר החוג</a>
+<script>if (window.top !== window) document.getElementById("club-back").remove();</script>
+</body>
+</html>

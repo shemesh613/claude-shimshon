@@ -70,6 +70,14 @@ window.SITE = {
 
   games: [
       { "title": "חדר הבריחה של חנוכה", "cover": "lessons/img/game-escape-hanukkah.jpg", "href": "games/escape-hanukkah.html" },
+      { "title": "תעלומת הסופגניות של חנוכה", "cover": "lessons/img/game-escape-donuts.jpg", "href": "games/escape-donuts.html" },
+      { "title": "חדר הבריחה המשפחתי לחנוכה", "cover": "lessons/img/game-escape-family3d.jpg", "href": "games/escape-family3d.html" },
+      { "title": "חדר הבריחה של חנוכה ושבת", "cover": "lessons/img/game-escape-shabbat.jpg", "href": "games/escape-shabbat.html" },
+      { "title": "תעלומת הכספת המשפחתית", "cover": "lessons/img/game-escape-safe.jpg", "href": "games/escape-safe.html" },
+      { "title": "חדר בריחה לחנוכה עם כמה חדרים", "cover": "lessons/img/game-escape-rooms.jpg", "href": "games/escape-rooms.html" },
+      { "title": "תעלומת האור המשפחתית", "cover": "lessons/img/game-escape-light.jpg", "href": "games/escape-light.html" },
+      { "title": "תעלומת החנוכייה הנעלמה", "cover": "lessons/img/game-escape-menorah.jpg", "href": "games/escape-menorah.html" },
+      { "title": "חדר בריחה וחידון חנוכה ומשפחה", "cover": "lessons/img/game-escape-quiz.jpg", "href": "games/escape-quiz.html" },
       { "title": "חור שחור וכלבים", "cover": "lessons/img/game-blackhole.jpg", "href": "games/blackhole.html" },
       { "title": "כלבים עם כנפיים", "cover": "lessons/img/game-flying-dogs.jpg", "href": "games/flying-dogs.html" },
       { "title": "מרוץ האלופים 3D", "cover": "lessons/img/game-champions.jpg", "href": "games/champions.html" },

@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>חדר הבריחה של חנוכה - משפחת בת שבע</title>
+    <!-- טעינת Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- גופן עברי חגיגי וקריא -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Rubik', sans-serif;
+            background: radial-gradient(circle at top, #1e3a8a, #0f172a 85%);
+            min-height: 100vh;
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+
+        /* אנימציית להבה מרצדת */
+        @keyframes flicker {
+            0%, 100% { transform: scale(1) rotate(-2deg); opacity: 0.95; }
+            25% { transform: scale(1.08) rotate(2deg); opacity: 1; }
+            50% { transform: scale(0.95) rotate(-1deg); opacity: 0.85; }
+            75% { transform: scale(1.05) rotate(1deg); opacity: 1; }
+        }
+
+        .flame {
+            animation: flicker 1.5s infinite ease-in-out;
+            transform-origin: bottom center;
+            filter: drop-shadow(0 0 12px #fbbf24) drop-shadow(0 0 24px #f59e0b);
+        }
+
+        /* אנימציית סיבוב סביבון */
+        @keyframes spinDreidel {
+            0% { transform: rotateY(0deg) scale(1); }
+            50% { transform: rotateY(720deg) scale(1.15); }
+            100% { transform: rotateY(1440deg) scale(1); }
+        }
+
+        .spinning {
+            animation: spinDreidel 1.2s cubic-bezier(0.25, 0.1, 0.25, 1);
+        }
+
+        /* כפתורים בעיצוב תלת-ממדי חגיגי */
+        .btn-gold {
+            background: linear-gradient(135deg, #fbbf24 0%, #d97706 100%);
+            box-shadow: 0 4px 0 #92400e, 0 8px 20px rgba(251, 191, 36, 0.4);
+            transition: all 0.15s ease;
+        }
+        .btn-gold:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 0 #92400e, 0 12px 25px rgba(251, 191, 36, 0.6);
+        }
+        .btn-gold:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #92400e;
+        }
+
+        .btn-blue {
+            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+            box-shadow: 0 4px 0 #1e3a8a, 0 8px 15px rgba(59, 130, 246, 0.4);
+            transition: all 0.15s ease;
+        }
+        .btn-blue:hover {
+            transform: translateY(-2px);
+        }
+        .btn-blue:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #1e3a8a;
+        }
+
+        /* כרטיס זכוכית */
+        .glass-card {
+            background: rgba(30, 41, 59, 0.75);
+            backdrop-filter: blur(12px);
+            border: 2px solid rgba(251, 191, 36, 0.35);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+        }
+
+        /* אנימציית רעידה לטעות */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+        .shake {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        /* כוכבים ברקע */
+        .star-bg {
+            position: fixed;
+            background: white;
+            border-radius: 50%;
+            opacity: 0.4;
+            pointer-events: none;
+            z-index: 0;
+        }
+    </style>
+</head>
+<body class="relative flex flex-col items-center justify-between p-3 sm:p-6 select-none">
+
+    <!-- רקע כוכבים דינמי -->
+    <div id="stars-container"></div>
+    <!-- קנבס לקונפטי בניצחון -->
+    <canvas id="confetti-canvas" class="fixed inset-0 pointer-events-none z-50"></canvas>
+
+    <!-- סרגל עליון: התקדמות, צליל, ומידע משפחתי -->
+    <header class="w-full max-w-4xl glass-card rounded-2xl p-3 sm:p-4 mb-4 z-10 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-amber-500/20 border border-amber-400 flex items-center justify-center text-2xl">
+                🕎
+            </div>
+            <div>
+                <h1 class="font-bold text-amber-300 text-base sm:text-xl leading-tight">חדר הבריחה של חנוכה</h1>
+                <p class="text-xs text-blue-200">בהנהגת בת שבע (11) וכל המשפחה</p>
+            </div>
+        </div>
+
+        <!-- מד התקדמות שלבים -->
+        <div id="progress-bar" class="hidden flex items-center gap-2 bg-slate-900/60 px-3 py-1.5 rounded-xl border border-slate-700">
+            <span class="text-xs text-slate-300 hidden sm:inline">מנעולים שנפתחו:</span>
+            <div class="flex gap-1.5" id="locks-indicators">
+                <span class="lock-dot w-7 h-7 rounded-full bg-slate-700 flex items-center justify-center text-xs font-bold border border-slate-600">1</span>
+                <span class="lock-dot w-7 h-7 rounded-full bg-slate-700 flex items-center justify-center text-xs font-bold border border-slate-600">2</span>
+                <span class="lock-dot w-7 h-7 rounded-full bg-slate-700 flex items-center justify-center text-xs font-bold border border-slate-600">3</span>
+                <span class="lock-dot w-7 h-7 rounded-full bg-slate-700 flex items-center justify-center text-xs font-bold border border-slate-600">4</span>
+            </div>
+        </div>
+
+        <!-- כפתורי עזר -->
+        <div class="flex items-center gap-2">
+            <button onclick="toggleFamilyModal()" class="bg-blue-900/80 hover:bg-blue-800 text-amber-200 border border-amber-400/40 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-1.5 transition">
+                <span>👨‍👩‍👧‍👦</span>
+                <span>רשימת המשפחה</span>
+            </button>
+            <button id="sound-btn" onclick="toggleSound()" class="bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-600 p-2 rounded-xl text-lg transition" title="הפעל/השתק צלילים">
+                🔊
+            </button>
+        </div>
+    </header>
+
+    <!-- אזור המשחק המרכזי -->
+    <main class="w-full max-w-4xl flex-grow flex items-center justify-center z-10 my-2">
+        
+        <!-- ==================== מסך פתיחה ==================== -->
+        <section id="screen-intro" class="glass-card rounded-3xl p-6 sm:p-10 text-center w-full max-w-2xl">
+            <div class="text-6xl sm:text-7xl mb-4 inline-block animate-bounce">🕎</div>
+            <h2 class="text-3xl sm:text-4xl font-black text-transparent bg-clip-text bg-gradient-to-l from-amber-200 via-amber-400 to-yellow-500 mb-4">
+                תעלומת החנוכייה הנעולה!
+            </h2>
+            <p class="text-base sm:text-lg text-blue-100 leading-relaxed mb-6">
+                שלום <strong class="text-amber-300">בת שבע (בת 11)</strong>! הערב מדליקים נרות חנוכה, אבל מישהו נעל את קופסת הנרות המיוחדת, את הסביבונים ואת דמי החנוכה של כל המשפחה מאחורי <span class="text-amber-300 font-bold">4 מנעולי קסם</span>!
+            </p>
+            
+            <div class="bg-slate-900/70 rounded-2xl p-4 mb-6 border border-blue-500/30 text-right">
+                <p class="text-sm text-amber-300 font-bold mb-2">🌟 צוות המשימה המשפחתי (9 משתתפים):</p>
+                <div class="flex flex-wrap gap-2 text-xs sm:text-sm">
+                    <span class="bg-blue-900/60 px-2.5 py-1 rounded-lg border border-blue-400/30">אמא (53)</span>
+                    <span class="bg-blue-900/60 px-2.5 py-1 rounded-lg border border-blue-400/30">יובל (26*)</span>
+                    <span class="bg-blue-900/60 px-2.5 py-1 rounded-lg border border-blue-400/30">אביגיל (18)</span>
+                    <span class="bg-blue-900/60 px-2.5 py-1 rounded-lg border border-blue-400/30">נעמי (17)</span>
+                    <span class="bg-blue-900/60 px-2.5 py-1 rounded-lg border border-blue-400/30">ישראל מאיר (15)</span>
+                    <span class="bg-blue-900/60 px-2.5 py-1 rounded-lg border border-blue-400/30">רות (14)</span>
+                    <span class="bg-blue-900/60 px-2.5 py-1 rounded-lg border border-blue-400/30">נהוראי (13)</span>
+                    <span class="bg-amber-500/30 text-amber-200 font-bold px-2.5 py-1 rounded-lg border border-amber-400">בת שבע (11 - אני!)</span>
+                    <span class="bg-blue-900/60 px-2.5 py-1 rounded-lg border border-blue-400/30">דוד ישי (7)</span>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-2">* הערת מערכת: יובל בן 26, למרות שבמחשב של בת שבע יצא בטעות 266... 😄</p>
+            </div>
+
+            <button onclick="startGame()" class="btn-gold text-slate-950 font-black text-xl px-10 py-4 rounded-2xl w-full sm:w-auto cursor-pointer">
+                🚀 יוצאים לדרך! פתחו את חדר הבריחה
+            </button>
+        </section>
+
+        <!-- ==================== שלב 1: כמה נרות מדליקים בכל חנוכה? ==================== -->
+        <section id="screen-stage-1" class="hidden glass-card rounded-3xl p-5 sm:p-8 w-full">
+            <div class="flex justify-between items-center mb-4">
+                <span class="bg-amber-500/20 text-amber-300 border border-amber-400/40 px-3 py-1 rounded-full text-xs sm:text-sm font-bold">
+                    🔒 שלב 1 מתוך 4: חידת הנרות הגדולה
+                </span>
+                <button onclick="showHint(1)" class="text-xs sm:text-sm bg-slate-800 hover:bg-slate-700 text-amber-300 px-3 py-1.5 rounded-xl border border-amber-400/30">
+                    💡 צריך רמז?
+                </button>
+            </div>
+
+            <h2 class="text-2xl sm:text-3xl font-bold text-amber-300 mb-3">כמה נרות מדליקים בכל חנוכה? 🕯️</h2>
+            <p class="text-blue-100 text-sm sm:text-base mb-5 leading-relaxed">
+                <strong class="text-amber-200">דוד ישי (7)</strong> שאל את <strong class="text-amber-200">אמא (53)</strong>: "אמא, כמה נרות בסך הכול מדליקים במהלך כל שמונת ימי החנוכה?"
+                <br>אמא חייכה ואמרה: "חשבו את כל הנרות מיום 1 ועד יום 8 — <span class="underline decoration-amber-400 font-bold">כולל השמש בכל ערב!</span>"
+            </p>
+
+            <!-- מחשבון ימי החנוכה האינטראקטיבי -->
+            <div class="bg-slate-900/80 rounded-2xl p-4 mb-5 border border-slate-700">
+                <p class="text-xs text-slate-300 mb-3 text-center">לחצו על כל יום כדי להדליק ולספור כמה נרות יש בו (נרות + שמש):</p>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5" id="hanukkah-days-grid">
+                    <!-- ייווצר דינמית ב-JS -->
+                </div>
+                <div class="mt-4 pt-3 border-t border-slate-700 flex flex-wrap justify-between items-center gap-2">
+                    <span class="text-sm text-blue-200">סך הנרות בימים שסימנתם:</span>
+                    <span id="days-running-total" class="text-2xl font-black text-amber-400">0 נרות</span>
+                </div>
+            </div>
+
+            <!-- הזנת הקוד לשלב 1 -->
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+                <label for="input-stage-1" class="font-bold text-amber-200 text-base">הקלידו את המספר הכולל של הנרות:</label>
+                <input type="number" id="input-stage-1" placeholder="??" class="bg-slate-950 border-2 border-amber-400 text-amber-300 text-center text-2xl font-black rounded-xl px-4 py-2.5 w-32 focus:outline-none focus:ring-4 focus:ring-amber-500/30">
+                <button onclick="checkStage1()" class="btn-gold text-slate-950 font-black px-6 py-3 rounded-xl text-base w-full sm:w-auto">
+                    🔓 פתח מנעול 1
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================== שלב 2: כספת הגילאים של האחים ==================== -->
+        <section id="screen-stage-2" class="hidden glass-card rounded-3xl p-5 sm:p-8 w-full">
+            <div class="flex justify-between items-center mb-4">
+                <span class="bg-amber-500/20 text-amber-300 border border-amber-400/40 px-3 py-1 rounded-full text-xs sm:text-sm font-bold">
+                    🔒 שלב 2 מתוך 4: כספת דמי החנוכה
+                </span>
+                <button onclick="showHint(2)" class="text-xs sm:text-sm bg-slate-800 hover:bg-slate-700 text-amber-300 px-3 py-1.5 rounded-xl border border-amber-400/30">
+                    💡 צריך רמז?
+                </button>
+            </div>
+
+            <h2 class="text-2xl sm:text-3xl font-bold text-amber-300 mb-3">הקוד הסודי של בני המשפחה! 🪙</h2>
+            <p class="text-blue-100 text-sm sm:text-base mb-5 leading-relaxed">
+                כל הכבוד! פתחתם את המנעול הראשון (44 נרות!). עכשיו מצאתם את כספת מטבעות השוקולד, ועליה פתק שכתבו <strong class="text-amber-200">אביגיל (18) ונעמי (17)</strong>:
+            </p>
+
+            <div class="bg-gradient-to-r from-blue-950 to-slate-900 border-2 border-amber-400/50 rounded-2xl p-4 sm:p-5 mb-6 text-right shadow-inner">
+                <p class="text-amber-300 font-bold text-base sm:text-lg mb-3">📜 החידה לפתיחת הכספת:</p>
+                <ul class="space-y-2.5 text-sm sm:text-base text-slate-100">
+                    <li class="flex items-start gap-2">
+                        <span class="text-amber-400 font-bold">1.</span>
+                        <span>קחו את הגיל של <strong class="text-amber-300">ישראל מאיר</strong>, חברו אליו את הגיל של <strong class="text-amber-300">רות</strong>, והוסיפו את הגיל של <strong class="text-amber-300">נהוראי</strong>. (הסכום של שלושתם = <span class="text-amber-400 font-bold">מספר דו-ספרתי</span>)</span>
+                    </li>
+                    <li class="flex items-start gap-2">
+                        <span class="text-amber-400 font-bold">2.</span>
+                        <span>לאחר מכן, חברו את הגיל של <strong class="text-amber-300">בת שבע</strong> עם הגיל של <strong class="text-amber-300">דוד ישי</strong>. (הסכום של שניהם = <span class="text-amber-400 font-bold">מספר דו-ספרתי</span>)</span>
+                    </li>
+                    <li class="flex items-start gap-2">
+                        <span class="text-amber-400 font-bold">3.</span>
+                        <span>הקוד לכספת הוא <strong class="text-amber-300">4 ספרות</strong>: שתי הספרות הראשונות (משמאל) הן התוצאה של סעיף 1, ושתי הספרות האחרונות (מימין) הן התוצאה של סעיף 2!</span>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- כרטיסיות תזכורת לגילאים -->
+            <div class="grid grid-cols-3 sm:grid-cols-5 gap-2 mb-6 text-center">
+                <div class="bg-slate-800/90 p-2 rounded-xl border border-slate-600">
+                    <div class="text-xs text-slate-400">ישראל מאיר</div>
+                    <div class="text-lg font-black text-amber-300">15</div>
+                </div>
+                <div class="bg-slate-800/90 p-2 rounded-xl border border-slate-600">
+                    <div class="text-xs text-slate-400">רות</div>
+                    <div class="text-lg font-black text-amber-300">14</div>
+                </div>
+                <div class="bg-slate-800/90 p-2 rounded-xl border border-slate-600">
+                    <div class="text-xs text-slate-400">נהוראי</div>
+                    <div class="text-lg font-black text-amber-300">13</div>
+                </div>
+                <div class="bg-amber-900/40 p-2 rounded-xl border border-amber-400/60">
+                    <div class="text-xs text-amber-200">בת שבע</div>
+                    <div class="text-lg font-black text-amber-300">11</div>
+                </div>
+                <div class="bg-slate-800/90 p-2 rounded-xl border border-slate-600">
+                    <div class="text-xs text-slate-400">דוד ישי</div>
+                    <div class="text-lg font-black text-amber-300">7</div>
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+                <label for="input-stage-2" class="font-bold text-amber-200 text-base">קוד הכספת (4 ספרות):</label>
+                <input type="text" maxlength="4" id="input-stage-2" placeholder="XXXX" dir="ltr" class="bg-slate-950 border-2 border-amber-400 text-amber-300 text-center text-2xl font-black tracking-widest rounded-xl px-4 py-2.5 w-40 focus:outline-none focus:ring-4 focus:ring-amber-500/30">
+                <button onclick="checkStage2()" class="btn-gold text-slate-950 font-black px-6 py-3 rounded-xl text-base w-full sm:w-auto">
+                    🔓 פתח כספת
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================== שלב 3: סביבון הפלאים והסופגניות ==================== -->
+        <section id="screen-stage-3" class="hidden glass-card rounded-3xl p-5 sm:p-8 w-full">
+            <div class="flex justify-between items-center mb-4">
+                <span class="bg-amber-500/20 text-amber-300 border border-amber-400/40 px-3 py-1 rounded-full text-xs sm:text-sm font-bold">
+                    🔒 שלב 3 מתוך 4: סביבון הפלאים של יובל
+                </span>
+                <button onclick="showHint(3)" class="text-xs sm:text-sm bg-slate-800 hover:bg-slate-700 text-amber-300 px-3 py-1.5 rounded-xl border border-amber-400/30">
+                    💡 צריך רמז?
+                </button>
+            </div>
+
+            <h2 class="text-2xl sm:text-3xl font-bold text-amber-300 mb-2">סובבו את הסביבון וגלו את הצופן! 🪀</h2>
+            <p class="text-blue-100 text-sm sm:text-base mb-5">
+                <strong class="text-amber-200">יובל (26)</strong> הביא סביבון עתיק! סובבו אותו כדי לחשוף את 4 אותיות הפלא, ואז סדרו את הקוד הנכון לפי הרמזים של המשפחה:
+            </p>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center mb-6">
+                <!-- אזור הסביבון -->
+                <div class="bg-slate-900/80 rounded-2xl p-6 border border-blue-500/30 flex flex-col items-center justify-center text-center">
+                    <div id="dreidel-box" class="w-28 h-32 bg-gradient-to-b from-amber-400 via-amber-500 to-amber-700 rounded-2xl shadow-2xl border-4 border-yellow-200 flex items-center justify-center relative mb-4 cursor-pointer" onclick="spinDreidel()">
+                        <!-- ידית הסביבון -->
+                        <div class="absolute -top-6 w-5 h-6 bg-amber-300 rounded-t-md border-2 border-amber-600"></div>
+                        <!-- אות על הסביבון -->
+                        <span id="dreidel-letter" class="text-6xl font-black text-blue-950 drop-shadow">נ</span>
+                        <!-- חוד הסביבון -->
+                        <div class="absolute -bottom-5 w-0 h-0 border-l-[18px] border-l-transparent border-r-[18px] border-r-transparent border-t-[20px] border-t-amber-700"></div>
+                    </div>
+                    
+                    <button onclick="spinDreidel()" class="btn-blue text-white font-bold px-5 py-2.5 rounded-xl text-sm mb-3">
+                        🔄 סובב את הסביבון!
+                    </button>
+                    <p id="dreidel-status" class="text-xs text-amber-200 min-h-[2rem]">לחצו על הסביבון כדי לגלות מה כתוב עליו!</p>
+                </div>
+
+                <!-- חידת סדר האותיות -->
+                <div class="bg-slate-900/80 rounded-2xl p-5 border border-slate-700 text-right">
+                    <h3 class="font-bold text-amber-300 mb-3 text-base">🧩 באיזה סדר ללחוץ על הכפתורים?</h3>
+                    <ul class="space-y-2 text-xs sm:text-sm text-blue-100 mb-4">
+                        <li>🍩 <strong>רות (14)</strong> אומרת: "האות הראשונה היא האות של <strong>ג</strong>דול!"</li>
+                        <li>🕯️ <strong>נהוראי (13)</strong> אומר: "האות השנייה היא האות של <strong>פ</strong>ה!"</li>
+                        <li>🪙 <strong>אביגיל (18)</strong> אומרת: "האות השלישית היא האות של <strong>נ</strong>ס!"</li>
+                        <li>🕎 <strong>נעמי (17)</strong> אומרת: "האות האחרונה היא האות של <strong>ה</strong>יה!"</li>
+                    </ul>
+
+                    <!-- תצוגת הבחירה -->
+                    <div class="flex items-center justify-center gap-2 mb-4" id="dreidel-slots">
+                        <div class="w-11 h-11 rounded-xl bg-slate-950 border-2 border-dashed border-amber-400/60 flex items-center justify-center text-xl font-black text-amber-300">?</div>
+                        <div class="w-11 h-11 rounded-xl bg-slate-950 border-2 border-dashed border-amber-400/60 flex items-center justify-center text-xl font-black text-amber-300">?</div>
+                        <div class="w-11 h-11 rounded-xl bg-slate-950 border-2 border-dashed border-amber-400/60 flex items-center justify-center text-xl font-black text-amber-300">?</div>
+                        <div class="w-11 h-11 rounded-xl bg-slate-950 border-2 border-dashed border-amber-400/60 flex items-center justify-center text-xl font-black text-amber-300">?</div>
+                    </div>
+
+                    <!-- כפתורי אותיות -->
+                    <div class="grid grid-cols-4 gap-2 mb-3">
+                        <button onclick="selectDreidelLetter('נ')" class="bg-blue-800 hover:bg-blue-700 active:scale-95 text-white font-black text-xl py-2.5 rounded-xl border border-blue-400">נ</button>
+                        <button onclick="selectDreidelLetter('ג')" class="bg-blue-800 hover:bg-blue-700 active:scale-95 text-white font-black text-xl py-2.5 rounded-xl border border-blue-400">ג</button>
+                        <button onclick="selectDreidelLetter('ה')" class="bg-blue-800 hover:bg-blue-700 active:scale-95 text-white font-black text-xl py-2.5 rounded-xl border border-blue-400">ה</button>
+                        <button onclick="selectDreidelLetter('פ')" class="bg-blue-800 hover:bg-blue-700 active:scale-95 text-white font-black text-xl py-2.5 rounded-xl border border-blue-400">פ</button>
+                    </div>
+                    <button onclick="resetDreidelSelection()" class="text-xs text-slate-400 hover:text-white underline w-full text-center">נקה בחירה</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== שלב 4: הדלקת החנוכייה המשפחתית ==================== -->
+        <section id="screen-stage-4" class="hidden glass-card rounded-3xl p-5 sm:p-8 w-full text-center">
+            <div class="flex justify-between items-center mb-4">
+                <span class="bg-amber-500/20 text-amber-300 border border-amber-400/40 px-3 py-1 rounded-full text-xs sm:text-sm font-bold">
+                    🔒 שלב 4 ואחרון: החנוכייה המשפחתית
+                </span>
+                <button onclick="showHint(4)" class="text-xs sm:text-sm bg-slate-800 hover:bg-slate-700 text-amber-300 px-3 py-1.5 rounded-xl border border-amber-400/30">
+                    💡 צריך רמז?
+                </button>
+            </div>
+
+            <h2 class="text-2xl sm:text-3xl font-bold text-amber-300 mb-2">הדליקו את 9 נרות המשפחה! 🕎</h2>
+            <p class="text-blue-100 text-sm sm:text-base mb-4 max-w-2xl mx-auto">
+                בחנוכייה יש בדיוק <strong class="text-amber-300">9 קנים</strong> — אחד לכל אחד מ-9 בני המשפחה!
+                <br>כדי לפתוח את הדלת האחרונה, הדליקו קודם את <strong class="text-amber-300">השמש (אמא 53)</strong>, ואז הדליקו את הנרות <strong class="underline decoration-amber-400">משמאל לימין</strong> (מהנר השמאלי ביותר אל הימני ביותר)!
+            </p>
+
+            <!-- חנוכייה אינטראקטיבית -->
+            <div class="bg-slate-950/90 rounded-3xl p-4 sm:p-6 border-2 border-amber-500/40 mb-5 overflow-x-auto">
+                <div id="menorah-container" class="min-w-[600px] flex items-end justify-center gap-2 sm:gap-3 pt-10 pb-2">
+                    <!-- ייווצר דינמית ב-JS -->
+                </div>
+                <!-- בסיס החנוכייה -->
+                <div class="min-w-[600px] h-4 bg-gradient-to-r from-amber-700 via-amber-400 to-amber-700 rounded-full mx-auto shadow-lg"></div>
+                <div class="w-40 h-5 bg-gradient-to-b from-amber-500 to-amber-800 rounded-b-2xl mx-auto"></div>
+            </div>
+
+            <p id="menorah-feedback" class="text-sm sm:text-base font-bold text-amber-200 min-h-[1.75rem]">
+                שלב א': לחצו על השמש הגבוה במרכז (של אמא!) כדי להדליק אותו ראשון.
+            </p>
+        </section>
+
+        <!-- ==================== מסך ניצחון חגיגי ==================== -->
+        <section id="screen-victory" class="hidden glass-card rounded-3xl p-6 sm:p-10 text-center w-full max-w-2xl border-4 border-amber-400">
+            <div class="text-6xl sm:text-7xl mb-3">🏆🕎🎉</div>
+            <h2 class="text-3xl sm:text-4xl font-black text-transparent bg-clip-text bg-gradient-to-l from-amber-200 via-yellow-400 to-amber-500 mb-3">
+                כל הכבוד! פרצתם את חדר הבריחה!
+            </h2>
+            <p class="text-lg text-blue-100 mb-6">
+                <strong class="text-amber-300">בת שבע (11)</strong> והמשפחה המדהימה הצליחו לפתוח את כל המנעולים ולהדליק את החנוכייה במלוא הדרה!
+            </p>
+
+            <div class="bg-slate-900/80 rounded-2xl p-5 mb-6 border border-amber-400/40 text-right">
+                <h3 class="text-amber-300 font-bold text-lg mb-3 text-center">✨ ברכת חג חנוכה שמח ומואר לכולם ✨</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-sm">
+                    <div class="bg-blue-950/80 p-2.5 rounded-xl border border-amber-400/30">🕯️ <strong>אמא (53)</strong> - אור הבית!</div>
+                    <div class="bg-blue-950/80 p-2.5 rounded-xl border border-blue-400/30">🕯️ <strong>יובל (26)</strong> - שמחה והצלחה!</div>
+                    <div class="bg-blue-950/80 p-2.5 rounded-xl border border-blue-400/30">🕯️ <strong>אביגיל (18)</strong> - אור וברכה!</div>
+                    <div class="bg-blue-950/80 p-2.5 rounded-xl border border-blue-400/30">🕯️ <strong>נעמי (17)</strong> - חג מתוק ומאיר!</div>
+                    <div class="bg-blue-950/80 p-2.5 rounded-xl border border-blue-400/30">🕯️ <strong>ישראל מאיר (15)</strong> - כשמו כן הוא, מאיר!</div>
+                    <div class="bg-blue-950/80 p-2.5 rounded-xl border border-blue-400/30">🕯️ <strong>רות (14)</strong> - חג מלא ניסים!</div>
+                    <div class="bg-blue-950/80 p-2.5 rounded-xl border border-blue-400/30">🕯️ <strong>נהוראי (13)</strong> - אור גדול ושמחה!</div>
+                    <div class="bg-amber-500/20 p-2.5 rounded-xl border border-amber-400">👑 <strong>בת שבע (11)</strong> - אלופת חדר הבריחה!</div>
+                    <div class="bg-blue-950/80 p-2.5 rounded-xl border border-blue-400/30">🕯️ <strong>דוד ישי (7)</strong> - חג מלא סופגניות!</div>
+                </div>
+            </div>
+
+            <div class="bg-amber-500/20 border border-amber-400 rounded-xl p-3 mb-6 text-sm text-amber-200">
+                💡 <strong>זוכרים?</strong> בכל חג החנוכה מדליקים בסך הכול <strong>44 נרות</strong> (36 נרות חג + 8 שמשים)!
+            </div>
+
+            <button onclick="location.reload()" class="btn-gold text-slate-950 font-black text-lg px-8 py-3.5 rounded-2xl">
+                🔄 שחקו שוב מהתחלה
+            </button>
+        </section>
+
+    </main>
+
+    <!-- הודעה צפה (Toast / Message Box במקום alert) -->
+    <div id="toast-box" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden max-w-md w-[90%]">
+        <div id="toast-content" class="bg-slate-900 border-2 border-amber-400 text-white px-5 py-3.5 rounded-2xl shadow-2xl flex items-center justify-between gap-3">
+            <span id="toast-text" class="text-sm sm:text-base font-medium"></span>
+            <button onclick="hideToast()" class="text-amber-300 font-bold text-lg px-2">✕</button>
+        </div>
+    </div>
+
+    <!-- חלון צף: רשימת בני המשפחה והגילאים -->
+    <div id="family-modal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="glass-card rounded-3xl p-6 max-w-md w-full border-2 border-amber-400 relative">
+            <button onclick="toggleFamilyModal()" class="absolute top-4 left-4 bg-slate-800 hover:bg-slate-700 text-amber-300 w-9 h-9 rounded-full font-bold">✕</button>
+            <h3 class="text-2xl font-black text-amber-300 mb-4 flex items-center gap-2">
+                <span>👨‍👩‍👧‍👦</span>
+                <span>בני המשפחה והגילאים</span>
+            </h3>
+            <ul class="space-y-2 text-sm sm:text-base">
+                <li class="flex justify-between bg-slate-900/70 px-3 py-2 rounded-xl"><span>👑 אמא</span><span class="font-bold text-amber-300">בת 53</span></li>
+                <li class="flex justify-between bg-slate-900/70 px-3 py-2 rounded-xl"><span>🧑 יובל</span><span class="font-bold text-amber-300">בן 26 (לא 266 😄)</span></li>
+                <li class="flex justify-between bg-slate-900/70 px-3 py-2 rounded-xl"><span>👩 אביגיל</span><span class="font-bold text-amber-300">בת 18</span></li>
+                <li class="flex justify-between bg-slate-900/70 px-3 py-2 rounded-xl"><span>👩 נעמי</span><span class="font-bold text-amber-300">בת 17</span></li>
+                <li class="flex justify-between bg-slate-900/70 px-3 py-2 rounded-xl"><span>👦 ישראל מאיר</span><span class="font-bold text-amber-300">בן 15</span></li>
+                <li class="flex justify-between bg-slate-900/70 px-3 py-2 rounded-xl"><span>👧 רות</span><span class="font-bold text-amber-300">בת 14</span></li>
+                <li class="flex justify-between bg-slate-900/70 px-3 py-2 rounded-xl"><span>👦 נהוראי</span><span class="font-bold text-amber-300">בן 13</span></li>
+                <li class="flex justify-between bg-amber-500/20 border border-amber-400 px-3 py-2 rounded-xl"><span>⭐ בת שבע (אני!)</span><span class="font-bold text-amber-300">בת 11</span></li>
+                <li class="flex justify-between bg-slate-900/70 px-3 py-2 rounded-xl"><span>🧒 דוד ישי</span><span class="font-bold text-amber-300">בן 7</span></li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- תחתית -->
+    <footer class="text-center text-xs text-blue-300/70 z-10 mt-2">
+        נוצר באהבה לחג החנוכה עבור בת שבע וכל המשפחה 🕎
+    </footer>
+
+    <script>
+        /* ==================== מערכת סאונד מסונתזת (Web Audio API) ==================== */
+        let soundEnabled = true;
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playTone(freq, type = 'sine', duration = 0.2, delay = 0) {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+                
+                gain.gain.setValueAtTime(0.15, audioCtx.currentTime + delay);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+                
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                
+                osc.start(audioCtx.currentTime + delay);
+                osc.stop(audioCtx.currentTime + delay + duration);
+            } catch (e) {
+                // התעלמות משגיאות אודיו בדפדפן
+            }
+        }
+
+        function playSuccessSound() {
+            playTone(523.25, 'triangle', 0.15, 0);     // C5
+            playTone(659.25, 'triangle', 0.15, 0.12);  // E5
+            playTone(783.99, 'triangle', 0.15, 0.24);  // G5
+            playTone(1046.50, 'triangle', 0.4, 0.36);  // C6
+        }
+
+        function playErrorSound() {
+            playTone(220, 'sawtooth', 0.2, 0);
+            playTone(180, 'sawtooth', 0.3, 0.15);
+        }
+
+        function playClickSound() {
+            playTone(600, 'sine', 0.08, 0);
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('sound-btn').textContent = soundEnabled ? '🔊' : '🔇';
+            showToast(soundEnabled ? 'הצלילים הופעלו 🔊' : 'הצלילים הושתקו 🔇');
+        }
+
+        /* ==================== יצירת רקע כוכבים ==================== */
+        function createStars() {
+            const container = document.getElementById('stars-container');
+            for (let i = 0; i < 45; i++) {
+                const star = document.createElement('div');
+                star.className = 'star-bg';
+                const size = Math.random() * 3 + 1;
+                star.style.width = `${size}px`;
+                star.style.height = `${size}px`;
+                star.style.top = `${Math.random() * 100}%`;
+                star.style.left = `${Math.random() * 100}%`;
+                container.appendChild(star);
+            }
+        }
+        createStars();
+
+        /* ==================== ניהול הודעות וחלונות ==================== */
+        let toastTimeout;
+        function showToast(msg, isError = false) {
+            const box = document.getElementById('toast-box');
+            const content = document.getElementById('toast-content');
+            const text = document.getElementById('toast-text');
+            
+            text.textContent = msg;
+            content.className = isError 
+                ? 'bg-red-950 border-2 border-red-400 text-red-100 px-5 py-3.5 rounded-2xl shadow-2xl flex items-center justify-between gap-3'
+                : 'bg-slate-900 border-2 border-amber-400 text-amber-100 px-5 py-3.5 rounded-2xl shadow-2xl flex items-center justify-between gap-3';
+            
+            box.classList.remove('hidden');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                box.classList.add('hidden');
+            }, 4500);
+        }
+
+        function hideToast() {
+            document.getElementById('toast-box').classList.add('hidden');
+        }
+
+        function toggleFamilyModal() {
+            playClickSound();
+            document.getElementById('family-modal').classList.toggle('hidden');
+        }
+
+        /* ==================== ניהול שלבי המשחק ==================== */
+        let currentStage = 0;
+
+        function showScreen(screenId) {
+            const sections = ['screen-intro', 'screen-stage-1', 'screen-stage-2', 'screen-stage-3', 'screen-stage-4', 'screen-victory'];
+            sections.forEach(id => document.getElementById(id).classList.add('hidden'));
+            document.getElementById(screenId).classList.remove('hidden');
+        }
+
+        function updateProgress(stageCompleted) {
+            const dots = document.querySelectorAll('.lock-dot');
+            dots.forEach((dot, idx) => {
+                if (idx < stageCompleted) {
+                    dot.className = 'lock-dot w-7 h-7 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center text-xs font-black border border-emerald-300 shadow';
+                    dot.textContent = '✓';
+                }
+            });
+        }
+
+        function startGame() {
+            playSuccessSound();
+            currentStage = 1;
+            document.getElementById('progress-bar').classList.remove('hidden');
+            initStage1();
+            showScreen('screen-stage-1');
+        }
+
+        function showHint(stage) {
+            playClickSound();
+            const hints = {
+                1: '💡 רמז לשלב 1: ביום הראשון מדליקים 2 נרות (1 + שמש). ביום השני 3, ביום השלישי 4... עד שביום השמיני מדליקים 9 נרות. חברו: 2 + 3 + 4 + 5 + 6 + 7 + 8 + 9!',
+                2: '💡 רמז לשלב 2: חלק ראשון: ישראל מאיר (15) + רות (14) + נהוראי (13) = 42. חלק שני: בת שבע (11) + דוד ישי (7) = 18. חברו את שני המספרים יחד לקוד בן 4 ספרות!',
+                3: '💡 רמז לשלב 3: קראו את המשפטים של האחים לפי הסדר: 1. גדול (ג), 2. פה (פ), 3. נס (נ), 4. היה (ה). הסדר הוא: ג - פ - נ - ה.',
+                4: '💡 רמז לשלב 4: קודם לוחצים על הנר הגבוה במרכז (השמש של אמא). לאחר מכן מתחילים מהנר הכי שמאלי (דוד ישי 7) ומתקדמים ימינה אחד אחרי השני!'
+            };
+            showToast(hints[stage]);
+        }
+
+        /* ==================== לוגיקת שלב 1: ספירת נרות החנוכה ==================== */
+        let selectedDays = new Set();
+
+        function initStage1() {
+            const grid = document.getElementById('hanukkah-days-grid');
+            grid.innerHTML = '';
+            for (let day = 1; day <= 8; day++) {
+                const candlesCount = day + 1; // נרות היום + שמש
+                const btn = document.createElement('button');
+                btn.id = `day-btn-${day}`;
+                btn.className = 'bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded-xl p-2.5 text-center transition flex flex-col items-center';
+                btn.onclick = () => toggleDay(day, candlesCount);
+                
+                let candlesIcons = '🕯️'.repeat(day) + '🔥';
+                btn.innerHTML = `
+                    <span class="text-xs font-bold text-amber-300">יום ${day}</span>
+                    <span class="text-xs my-1 tracking-tighter">${candlesIcons}</span>
+                    <span class="text-xs text-blue-200">${day} + שמש = <strong>${candlesCount}</strong></span>
+                `;
+                grid.appendChild(btn);
+            }
+        }
+
+        function toggleDay(day, count) {
+            playClickSound();
+            const btn = document.getElementById(`day-btn-${day}`);
+            if (selectedDays.has(day)) {
+                selectedDays.delete(day);
+                btn.classList.remove('bg-amber-500/25', 'border-amber-400');
+                btn.classList.add('bg-slate-800', 'border-slate-600');
+            } else {
+                selectedDays.add(day);
+                btn.classList.add('bg-amber-500/25', 'border-amber-400');
+                btn.classList.remove('bg-slate-800', 'border-slate-600');
+            }
+            
+            let total = 0;
+            selectedDays.forEach(d => total += (d + 1));
+            document.getElementById('days-running-total').textContent = `${total} נרות`;
+        }
+
+        function checkStage1() {
+            const input = document.getElementById('input-stage-1');
+            const val = parseInt(input.value, 10);
+            if (val === 44) {
+                playSuccessSound();
+                updateProgress(1);
+                showToast('🎉 בול! 2+3+4+5+6+7+8+9 = 44 נרות בכל חנוכה! המנעול הראשון נפתח!');
+                setTimeout(() => {
+                    showScreen('screen-stage-2');
+                }, 1200);
+            } else {
+                playErrorSound();
+                input.classList.add('shake');
+                setTimeout(() => input.classList.remove('shake'), 400);
+                if (val === 36) {
+                    showToast('כמעט! 36 זה בלי השמש. אל תשכחו להוסיף 8 שמשים (אחד לכל ערב)!', true);
+                } else {
+                    showToast('לא בדיוק... נסו לסמן את כל 8 הימים במחשבון שלמעלה ולחבר את כולם!', true);
+                }
+            }
+        }
+
+        /* ==================== לוגיקת שלב 2: כספת הגילאים ==================== */
+        function checkStage2() {
+            const input = document.getElementById('input-stage-2');
+            const val = input.value.trim();
+            // 15 + 14 + 13 = 42 | 11 + 7 = 18 -> 4218
+            if (val === '4218') {
+                playSuccessSound();
+                updateProgress(2);
+                showToast('🪙 הכספת נפתחה! 42 ו-18! דמי החנוכה שלכם!');
+                setTimeout(() => {
+                    showScreen('screen-stage-3');
+                }, 1200);
+            } else {
+                playErrorSound();
+                input.classList.add('shake');
+                setTimeout(() => input.classList.remove('shake'), 400);
+                showToast('קוד שגוי! בדקו שוב: (15+14+13) ואז (11+7).', true);
+            }
+        }
+
+        /* ==================== לוגיקת שלב 3: סביבון הפלאים ==================== */
+        const dreidelLetters = ['נ', 'ג', 'ה', 'פ'];
+        const dreidelMeanings = {
+            'נ': 'נ = נס (אביגיל אומרת: האות השלישית!)',
+            'ג': 'ג = גדול (רות אומרת: האות הראשונה!)',
+            'ה': 'ה = היה (נעמי אומרת: האות הרביעית!)',
+            'פ': 'פ = פה (נהוראי אומר: האות השנייה!)'
+        };
+        let spinIndex = 0;
+        let userDreidelCode = [];
+
+        function spinDreidel() {
+            playClickSound();
+            const box = document.getElementById('dreidel-box');
+            const letterEl = document.getElementById('dreidel-letter');
+            const statusEl = document.getElementById('dreidel-status');
+            
+            box.classList.remove('spinning');
+            void box.offsetWidth; // הפעלה מחדש של האנימציה
+            box.classList.add('spinning');
+            
+            const chosen = dreidelLetters[spinIndex % dreidelLetters.length];
+            spinIndex++;
+            
+            setTimeout(() => {
+                letterEl.textContent = chosen;
+                statusEl.textContent = dreidelMeanings[chosen];
+                playTone(700, 'sine', 0.15);
+            }, 600);
+        }
+
+        function selectDreidelLetter(letter) {
+            if (userDreidelCode.length >= 4) return;
+            playClickSound();
+            userDreidelCode.push(letter);
+            renderDreidelSlots();
+            
+            if (userDreidelCode.length === 4) {
+                const attempt = userDreidelCode.join('');
+                if (attempt === 'גפנה') {
+                    playSuccessSound();
+                    updateProgress(3);
+                    showToast('🪀 מדהים! ג - פ - נ - ה! הסביבון פתח את הדלת לחנוכייה!');
+                    setTimeout(() => {
+                        initStage4();
+                        showScreen('screen-stage-4');
+                    }, 1200);
+                } else {
+                    playErrorSound();
+                    const slots = document.getElementById('dreidel-slots');
+                    slots.classList.add('shake');
+                    showToast('הסדר לא נכון! קראו שוב את הרמזים של רות, נהוראי, אביגיל ונעמי.', true);
+                    setTimeout(() => {
+                        slots.classList.remove('shake');
+                        resetDreidelSelection();
+                    }, 800);
+                }
+            }
+        }
+
+        function renderDreidelSlots() {
+            const slotsContainer = document.getElementById('dreidel-slots');
+            slotsContainer.innerHTML = '';
+            for (let i = 0; i < 4; i++) {
+                const div = document.createElement('div');
+                if (userDreidelCode[i]) {
+                    div.className = 'w-11 h-11 rounded-xl bg-amber-400 text-slate-950 border-2 border-amber-200 flex items-center justify-center text-xl font-black shadow';
+                    div.textContent = userDreidelCode[i];
+                } else {
+                    div.className = 'w-11 h-11 rounded-xl bg-slate-950 border-2 border-dashed border-amber-400/60 flex items-center justify-center text-xl font-black text-amber-300';
+                    div.textContent = '?';
+                }
+                slotsContainer.appendChild(div);
+            }
+        }
+
+        function resetDreidelSelection() {
+            userDreidelCode = [];
+            renderDreidelSlots();
+        }
+
+        /* ==================== לוגיקת שלב 4: הדלקת החנוכייה המשפחתית ==================== */
+        // סדר התצוגה משמאל לימין (ב-RTL נגדיר direction: ltr לקונטיינר החנוכייה כדי שהשמאל יהיה באמת בצד שמאל!)
+        const menorahCandles = [
+            { id: 1, name: 'דוד ישי', age: 7, isShamash: false, color: 'bg-sky-400' },
+            { id: 2, name: 'בת שבע', age: 11, isShamash: false, color: 'bg-pink-400' },
+            { id: 3, name: 'נהוראי', age: 13, isShamash: false, color: 'bg-emerald-400' },
+            { id: 4, name: 'רות', age: 14, isShamash: false, color: 'bg-purple-400' },
+            { id: 0, name: 'אמא (שמש)', age: 53, isShamash: true, color: 'bg-amber-400' },
+            { id: 5, name: 'ישראל מאיר', age: 15, isShamash: false, color: 'bg-indigo-400' },
+            { id: 6, name: 'נעמי', age: 17, isShamash: false, color: 'bg-rose-400' },
+            { id: 7, name: 'אביגיל', age: 18, isShamash: false, color: 'bg-teal-400' },
+            { id: 8, name: 'יובל', age: 26, isShamash: false, color: 'bg-orange-400' }
+        ];
+
+        // סדר ההדלקה הנכון: קודם השמש (0), ואז משמאל לימין: 1, 2, 3, 4, 5, 6, 7, 8
+        let expectedStep = 0;
+
+        function initStage4() {
+            expectedStep = 0;
+            const container = document.getElementById('menorah-container');
+            container.dir = 'ltr'; // מבטיח שהאינדקס הראשון הוא בצד שמאל של המסך
+            container.innerHTML = '';
+
+            menorahCandles.forEach(candle => {
+                const wrapper = document.createElement('div');
+                wrapper.className = 'flex flex-col items-center cursor-pointer group w-16';
+                wrapper.onclick = () => lightCandle(candle.id);
+
+                const heightClass = candle.isShamash ? 'h-32' : 'h-24';
+                const marginBottom = candle.isShamash ? 'mb-4' : 'mb-0';
+
+                wrapper.innerHTML = `
+                    <!-- להבה (מוסתרת בהתחלה) -->
+                    <div id="flame-${candle.id}" class="opacity-0 transition-opacity duration-300 text-2xl sm:text-3xl mb-1 select-none">
+                        🔥
+                    </div>
+                    <!-- פתיל -->
+                    <div class="w-1 h-2.5 bg-slate-400"></div>
+                    <!-- גוף הנר -->
+                    <div class="w-7 sm:w-8 ${heightClass} ${candle.color} rounded-t-md border-2 border-white/40 shadow-lg group-hover:scale-105 transition-transform flex items-center justify-center">
+                        <span class="text-[10px] font-black text-slate-950 rotate-90 whitespace-nowrap">${candle.age}</span>
+                    </div>
+                    <!-- בית הנר -->
+                    <div class="w-10 h-3 bg-amber-500 rounded-b-lg border-t border-amber-200 ${marginBottom}"></div>
+                    <!-- תווית שם -->
+                    <div class="mt-2 bg-slate-900/90 border border-slate-700 px-1.5 py-1 rounded-lg text-center w-full">
+                        <div class="text-[11px] font-bold text-amber-200 leading-tight truncate">${candle.name}</div>
+                    </div>
+                `;
+                container.appendChild(wrapper);
+            });
+        }
+
+        function lightCandle(id) {
+            const feedback = document.getElementById('menorah-feedback');
+            
+            if (id < expectedStep) {
+                showToast('הנר הזה כבר דולק! ✨');
+                return;
+            }
+
+            if (id === expectedStep) {
+                // הדלקה נכונה!
+                const flame = document.getElementById(`flame-${id}`);
+                flame.classList.remove('opacity-0');
+                flame.classList.add('flame');
+                playTone(440 + (id * 55), 'triangle', 0.25);
+
+                expectedStep++;
+
+                if (expectedStep === 1) {
+                    feedback.textContent = 'מעולה! השמש של אמא דולק! עכשיו הדליקו את הנר השמאלי ביותר (דוד ישי 7) והתקדמו ימינה!';
+                } else if (expectedStep <= 8) {
+                    const nextCandle = menorahCandles.find(c => c.id === expectedStep);
+                    feedback.textContent = `יופי! ממשיכים ימינה אל הנר של ${nextCandle.name}...`;
+                } else {
+                    // כל 9 הנרות דולקים! ניצחון!
+                    feedback.textContent = '🎉 כל 9 נרות המשפחה דולקים! חג חנוכה שמח!';
+                    playSuccessSound();
+                    updateProgress(4);
+                    setTimeout(() => {
+                        showScreen('screen-victory');
+                        launchConfetti();
+                    }, 1300);
+                }
+            } else {
+                playErrorSound();
+                if (expectedStep === 0) {
+                    showToast('רגע! קודם כל חייבים להדליק את השמש הגבוה במרכז (של אמא 53)!', true);
+                } else {
+                    const nextCandle = menorahCandles.find(c => c.id === expectedStep);
+                    showToast(`לא לפי הסדר! מדליקים משמאל לימין. הנר הבא בתור הוא של ${nextCandle.name}!`, true);
+                }
+            }
+        }
+
+        /* ==================== אפקט קונפטי בניצחון ==================== */
+        function launchConfetti() {
+            const canvas = document.getElementById('confetti-canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const colors = ['#fbbf24', '#3b82f6', '#f59e0b', '#60a5fa', '#fef08a', '#ec4899'];
+            const pieces = [];
+
+            for (let i = 0; i < 140; i++) {
+                pieces.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height - canvas.height,
+                    w: Math.random() * 10 + 6,
+                    h: Math.random() * 6 + 4,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    speedY: Math.random() * 3 + 2,
+                    speedX: Math.random() * 2 - 1,
+                    rotation: Math.random() * 360
+                });
+            }
+
+            function draw() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                pieces.forEach(p => {
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate((p.rotation * Math.PI) / 180);
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                    ctx.restore();
+
+                    p.y += p.speedY;
+                    p.x += p.speedX;
+                    p.rotation += 4;
+
+                    if (p.y > canvas.height) {
+                        p.y = -10;
+                        p.x = Math.random() * canvas.width;
+                    }
+                });
+                requestAnimationFrame(draw);
+            }
+            draw();
+        }
+    </script>
+
+<script>(function(){var s=function(){if(window.__started)return;window.__started=1;window.__start&&window.__start()};if(document.readyState!=="loading")setTimeout(s,0);else document.addEventListener("DOMContentLoaded",s);window.addEventListener("load",s)})()</script>
+
+<a id="club-back" href="../index.html#products-shelf" style="position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:2147483647;background:#fff;color:#1d2433;border:2px solid #cfe0f0;border-radius:999px;padding:8px 18px;font:600 15px/1.2 Arial,sans-serif;text-decoration:none;direction:rtl;box-shadow:0 3px 0 #cfe0f0">→ חזרה לאתר החוג</a>
+<script>if (window.top !== window) document.getElementById("club-back").remove();</script>
+</body>
+</html>
