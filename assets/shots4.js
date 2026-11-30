@@ -29,7 +29,11 @@
     gmtyped: { img: "img/gm-1.jpg", w: 690, h: 250, url: "gemini.google.com" },
     gmchat: { img: "img/gm-2.jpg", w: 1010, h: 590, url: "gemini.google.com" },
     gmplay: { img: "img/gm-3.jpg", w: 1000, h: 591, url: "gemini.google.com" },
-    gmmore: { img: "img/gm-4.jpg", w: 730, h: 350, url: "gemini.google.com" }
+    gmmore: { img: "img/gm-4.jpg", w: 730, h: 350, url: "gemini.google.com" },
+    estyped: { img: "img/es-1.jpg", w: 690, h: 220, url: "gemini.google.com" },
+    eschat: { img: "img/es-2.jpg", w: 730, h: 340, url: "gemini.google.com" },
+    esroom: { img: "img/es-3.jpg", w: 1000, h: 591, url: "gemini.google.com" },
+    esquiz: { img: "img/es-4.jpg", w: 1000, h: 591, url: "gemini.google.com" }
   };
   const MARKS = {
     searchBox: ["search", 470, 28, 860, 50],
@@ -82,7 +86,15 @@
     gGame: ["gmchat", 66, 356, 676, 230],
     gPlay: ["gmplay", 330, 300, 380, 230],
     gMore: ["gmmore", 17, 13, 471, 67],
-    gOpen: ["gmmore", 29, 282, 72, 40]
+    gOpen: ["gmmore", 29, 282, 72, 40],
+    xText: ["estyped", 176, 110, 480, 36],
+    xSend: ["estyped", 25, 151, 38, 38],
+    xAsk: ["eschat", 14, 10, 458, 67],
+    xPreview: ["eschat", 305, 268, 177, 40],
+    xObject: ["esroom", 212, 238, 85, 158],
+    xNext: ["esroom", 172, 22, 120, 50],
+    xQuiz: ["esquiz", 238, 42, 524, 506],
+    xAnswer: ["esquiz", 263, 292, 473, 65]
   };
   const SETS = {
     S: [
@@ -134,6 +146,15 @@
       { mark: "gPlay", cap: "משחקים עם החצים או עם W A S D" },
       { mark: "gMore", cap: "רוצים לשנות? כותבים באותה שיחה מה להוסיף" },
       { mark: "gOpen", cap: "לוחצים פתיחה, ומשחקים בגרסה החדשה", click: true }
+    ],
+    X: [
+      { mark: "xText", cap: "כותבים: צור בקוד חדר בריחה תלת מימדי על... ומה הנושא" },
+      { mark: "xSend", cap: "שולחים, וגמיני בונה את כל החדר לבד", click: true },
+      { mark: "xPreview", cap: "החדר מופיע בתצוגה המקדימה" },
+      { mark: "xObject", cap: "מחפשים חפץ זוהר ולוחצים עליו" },
+      { mark: "xNext", cap: "לא מוצאים? לוחצים על חפץ הבא" },
+      { mark: "xAnswer", cap: "עונים על החידה, ומדליקים עוד נר!", click: true },
+      { mark: "gMore", cap: "קשה מדי? קל מדי? כותבים באותה שיחה מה לשנות" }
     ]
   };
 

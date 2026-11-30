@@ -4,11 +4,18 @@
 window.SITE = {
   lessons: [
     {
+      title: "שיעור: יוצרות חדר בריחה בקוד",
+      text: "חדר בריחה תלת־ממדי עם חידות, על כל נושא: חנוכה, התורה, המשפחה, או מה שאוהבים.",
+      href: "lessons/escape.html",
+      icon: "star", color: "sun",
+      tags: ["חדש"]
+    },
+    {
       title: "שיעור: יוצרות משחק תלת־ממד בקוד",
       text: "מבקשים מגמיני משחק, ומקבלים משחק אמיתי עם שלבים, נקודות ודמויות.",
       href: "lessons/games.html",
       icon: "star", color: "coral",
-      tags: ["חדש"]
+      tags: []
     },
     {
       title: "שיעור: בונים עולם תלת־ממד בקוד",
@@ -62,6 +69,7 @@ window.SITE = {
   ],
 
   games: [
+      { "title": "חדר הבריחה של חנוכה", "cover": "lessons/img/game-escape-hanukkah.jpg", "href": "games/escape-hanukkah.html" },
       { "title": "חור שחור וכלבים", "cover": "lessons/img/game-blackhole.jpg", "href": "games/blackhole.html" },
       { "title": "כלבים עם כנפיים", "cover": "lessons/img/game-flying-dogs.jpg", "href": "games/flying-dogs.html" },
       { "title": "מרוץ האלופים 3D", "cover": "lessons/img/game-champions.jpg", "href": "games/champions.html" },

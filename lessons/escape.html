@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>חדר בריחה בקוד</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Varela+Round&family=Rubik:wght@400;500&family=IBM+Plex+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="../assets/site.css?v=2026-11-16-kid">
+<style>
+  .ex-list { display: grid; gap: 22px; margin: 16px auto 0; max-width: 860px; }
+  .ex { background: var(--surface); border: 2.5px solid var(--line); border-radius: 22px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .ex h3 { margin: 0; font: 600 1.2em/1.3 var(--font-display); }
+  .ex img { width: 100%; height: auto; border-radius: 14px; display: block; background: var(--line); }
+  .ex .prompt { margin: 0; font-size: 1em; background: var(--bg, #f6f8fc); border-radius: 12px; padding: 8px 12px; }
+  .ex .more { margin: 0; font-size: .95em; color: var(--muted); }
+  .ex .copy { align-self: flex-start; min-height: 44px; padding: 6px 18px; font-size: .9em; }
+  .live { position: relative; border-radius: 14px; overflow: hidden; background: #111; aspect-ratio: 1019 / 520; }
+  .live img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .live iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .live.on img, .live.on .live-play { display: none; }
+  .live-play { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; border: 0; cursor: pointer; background: rgba(20,26,46,.35); color: #fff; font: 600 1.15em/1.2 var(--font-display); }
+  .live-play span { width: 84px; height: 84px; border-radius: 50%; background: var(--coral); display: grid; place-items: center; font-size: 36px; box-shadow: 0 6px 0 #d9584a; }
+  .live-play b { background: rgba(0,0,0,.55); padding: 6px 16px; border-radius: 999px; }
+  .open-full { align-self: flex-start; font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; }
+  .idea-list { display: grid; gap: 10px; padding: 0; list-style: none; margin: 14px 0 0; }
+  .idea-list li { background: var(--surface); border: 2.5px dashed var(--line); border-radius: 16px; padding: 10px 14px; }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">דילוג לתוכן</a>
+<div class="wrap">
+  <header class="top"><div class="crumbs"><a href="../index.html">→ חזרה לאתר החוג</a></div><nav aria-label="הגדרות"><button class="size-btn" id="size-btn" type="button" aria-pressed="false" aria-label="הגדלת טקסט">א+ טקסט גדול</button></nav></header>
+<main id="main">
+
+  <section class="lesson-hero">
+    <span class="icon sun"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3 21 2M16 7l3 3M18 5l2 2"/></svg></span>
+    <div>
+      <h1>יוצרות חדר בריחה בקוד</h1>
+      <p>מבקשים מגמיני חדר בריחה תלת־ממדי עם חידות. אנחנו עשינו על חנוכה, אבל אפשר על כל נושא!</p>
+    </div>
+  </section>
+  <section class="wow"><h2>🔑 זה מה שתבנו היום! (לחצו ונסו לברוח)</h2><div class="wow-row"><a href="../games/escape-hanukkah.html"><img src="img/game-escape-hanukkah.jpg" alt="חדר הבריחה של חנוכה" loading="lazy"><span>חדר הבריחה של חנוכה</span></a><a href="../games/escape-hanukkah.html"><img src="img/es-4.jpg" alt="חידה בחדר הבריחה" loading="lazy"><span>פותרים חידות</span></a></div></section>
+
+  <section class="today">
+    <h2>🎯 מה נעשה היום?</h2>
+    <ol>
+      <li>בוחרות נושא, ומבקשות מגמיני חדר בריחה עם חידות</li>
+      <li>מנסות לברוח, ומבקשות לשנות את הרמה: קל יותר או קשה יותר</li>
+    </ol>
+  </section>
+  <p class="fig-note">בשיעור הקודם יצרנו משחק. היום משחק מיוחד: חדר בריחה! <a href="games.html">לשיעור המשחקים</a></p>
+
+  <h2 class="sec">צופים בסרטון</h2>
+  <div class="player" data-set="X" data-intro="לוחצים ▶ וצופים איך יוצרים חדר בריחה">
+    <div class="caption"><span class="step-num movie-num">1</span><span class="movie-caption"></span></div>
+    <div class="movie-host"></div>
+    <div class="controls">
+      <button class="btn movie-play" type="button">נגן ▶</button>
+      <button class="btn ghost movie-restart" type="button">מההתחלה</button>
+      <div class="progress movie-progress"></div>
+    </div>
+  </div>
+
+  <h2 class="sec">עכשיו אתן!</h2>
+  <section class="step">
+    <div class="step-head"><span class="step-num">1</span><h3>כותבות על מה החדר</h3></div>
+    <p>בצ׳אט של גמיני כותבים: <b>צור בקוד חדר בריחה תלת מימדי על ___, עם 20 שאלות ושלבים</b>. במקום הקו כותבים את הנושא שלכן.</p>
+    <figure class="real" data-shot="estyped" data-marks="xText:1,xSend:1" aria-label="ההוראה וכפתור השליחה מסומנים"></figure>
+  </section>
+
+  <section class="step">
+    <div class="step-head"><span class="step-num">2</span><h3>החדר מופיע</h3></div>
+    <p>גמיני כותבת את כל הקוד לבד, והחדר מופיע ב<b>תצוגה מקדימה</b>. לוחצים <b>יוצאים לדרך</b>.</p>
+    <figure class="real" data-shot="eschat" data-marks="xAsk:2,xPreview:2" aria-label="הבקשה והתצוגה המקדימה מסומנות"></figure>
+  </section>
+
+  <section class="step">
+    <div class="step-head"><span class="step-num">3</span><h3>מחפשות חפצים זוהרים</h3></div>
+    <p>גוררים עם העכבר כדי להסתכל מסביב, והולכים עם <b>החצים</b>. לוחצים על חפץ שזוהר. לא מוצאים? לוחצים <b>חפץ הבא</b>.</p>
+    <figure class="real" data-shot="esroom" data-marks="xObject:3,xNext:3" aria-label="חפץ זוהר וכפתור חפץ הבא מסומנים"></figure>
+  </section>
+
+  <section class="step">
+    <div class="step-head"><span class="step-num">4</span><h3>פותרות חידות</h3></div>
+    <p>כל חפץ פותח חידה. עונים נכון, ומתקרבים ליציאה מהחדר!</p>
+    <figure class="real" data-shot="esquiz" data-marks="xAnswer:4" aria-label="תשובה בחידה מסומנת"></figure>
+  </section>
+
+  <section class="step">
+    <div class="step-head"><span class="step-num">5</span><h3>משנות את הרמה</h3></div>
+    <p>קשה מדי או קל מדי? כותבים באותה שיחה, למשל: <b>קצת יותר קשה</b> או <b>טיפה יותר קל</b>. ואז לוחצים <b>פתיחה</b> על הגרסה החדשה.</p>
+    <figure class="real" data-shot="gmmore" data-marks="gMore:5,gOpen:5" aria-label="הבקשה לשינוי וכפתור הפתיחה מסומנים"></figure>
+  </section>
+  <div class="note"><b>לא עובד?</b> המסך ריק או שהחדר נתקע? כותבים: <b>תתקן, זה לא עובד</b>.</div>
+
+  <h2 class="sec">🏆 האתגר שלכן</h2>
+  <p>צרו חדר בריחה <b>על נושא שאתן בוחרות</b>, למשל:</p>
+  <ul class="idea-list">
+    <li>🕎 <b>על חנוכה</b>: נרות, סביבונים, פך השמן</li>
+    <li>📜 <b>על פרשת השבוע</b> או על סיפור מהתורה</li>
+    <li>🏠 <b>על המשפחה שלי</b>, לערב משפחתי בבית</li>
+    <li>🐾 <b>על בעלי חיים</b>, ארצות או כל דבר שאתן אוהבות</li>
+  </ul>
+  <div class="note"><b>🔒 חשוב:</b> חדר בריחה על המשפחה הוא רעיון מעולה לערב חנוכה בבית! אבל שמות, גילאים ובית ספר משאירים רק בבית, ולא משתפים באינטרנט. לכן באתר אנחנו מראים רק חדר שאין בו פרטים אישיים.</div>
+
+  <h2 class="sec">👀 מה יצרנו בחוג</h2>
+  <p class="fig-note">לוחצים ▶, ואז לוחצים בתוך החדר כדי שהמקשים יעבדו. אפשר גם ללחוץ <b>העתקה</b> ולנסות בעצמכן.</p>
+  <div class="ex-list" id="examples"></div>
+
+  <div class="lesson-end"><a class="btn ghost" href="../index.html">→ לכל השיעורים</a></div>
+
+</main>
+  <footer class="footer"><a class="back" href="../index.html">→ חזרה לאתר החוג</a></footer>
+</div>
+<script>
+(function () {
+  const EX = [
+    {"title": "חדר הבריחה של חנוכה", "img": "img/game-escape-hanukkah.jpg", "world": "escape-hanukkah", "prompt": "צור בקוד חדר בריחה תלת מימדי על חנוכה, עם 20 שאלות"}
+  ];
+  const host = document.getElementById("examples");
+  host.innerHTML = EX.map((e, i) => `<div class="ex"><h3>${e.title}</h3><div class="live" data-world="${e.world}"><img src="${e.img}" alt="${e.title}, משחק שנבנה בגמיני" loading="lazy" width="1019" height="361"><button class="live-play" type="button"><span aria-hidden="true">▶</span><b>להיכנס לחדר הבריחה</b></button></div><a class="open-full" href="../games/${e.world}.html" target="_blank" rel="noopener">⛶ לפתוח במסך מלא</a><p class="prompt" id="p${i}">${e.prompt}</p>${e.more ? `<p class="more">${e.more}</p>` : ""}<button class="btn ghost copy" type="button" data-i="${i}">העתקה</button></div>`).join("");
+  host.addEventListener("click", (ev) => {
+    const lp = ev.target.closest(".live-play");
+    if (lp) {
+      const box = lp.closest(".live");
+      host.querySelectorAll(".live iframe").forEach((f) => f.closest(".live").classList.remove("on") || f.remove());
+      const fr = document.createElement("iframe");
+      fr.src = "../games/" + box.dataset.world + ".html"; fr.title = "משחק תלת־ממד"; fr.allow = "fullscreen";
+      box.appendChild(fr); box.classList.add("on");
+      return;
+    }
+    const b = ev.target.closest(".copy"); if (!b) return;
+    const text = document.getElementById("p" + b.dataset.i).textContent;
+    const done = () => { b.textContent = "הועתק ✓"; setTimeout(() => (b.textContent = "העתקה"), 1500); };
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, done); else done();
+  });
+})();
+</script>
+<script src="../assets/a11y.js"></script>
+<script src="../assets/shots4.js?v=2026-11-30-escape"></script>
+<script src="../assets/player-plus.js?v=2026-11-16-3d"></script>
+<script src="../assets/lesson-kid.js?v=2026-11-16-kid"></script>
+<script src="../assets/fullscreen.js?v=2026-11-16-3d"></script>
+</body>
+</html>
