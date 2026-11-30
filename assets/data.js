@@ -69,6 +69,9 @@ window.SITE = {
   ],
 
   games: [
+      { "title": "חדר בריחה: נס פך השמן", "cover": "lessons/img/game-escape-pach.jpg", "href": "games/escape-pach.html" },
+      { "title": "חדר בריחה: חנוכה ומשפחה", "cover": "lessons/img/game-escape-family-form.jpg", "href": "games/escape-family-form.html" },
+      { "title": "תעלומת החנוכייה האבודה", "cover": "lessons/img/game-escape-lost-menorah.jpg", "href": "games/escape-lost-menorah.html" },
       { "title": "חדר הבריחה של חנוכה", "cover": "lessons/img/game-escape-hanukkah.jpg", "href": "games/escape-hanukkah.html" },
       { "title": "תעלומת הסופגניות של חנוכה", "cover": "lessons/img/game-escape-donuts.jpg", "href": "games/escape-donuts.html" },
       { "title": "חדר הבריחה המשפחתי לחנוכה", "cover": "lessons/img/game-escape-family3d.jpg", "href": "games/escape-family3d.html" },
