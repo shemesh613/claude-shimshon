@@ -1,584 +1,403 @@
 <!doctype html>
 <html lang="he" dir="rtl">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>יוצרות משחק משימות בעולם פתוח | חוג AI</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Varela+Round&family=Rubik:wght@400;500&family=IBM+Plex+Mono:wght@500&display=swap">
-<link rel="stylesheet" href="../assets/site.css?v=2026-11-16-kid">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090e21">
+<title>19 עולמות ליצירת משחקים בג׳מיני · חוג AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="worlds19.webp">
 <style>
-  .worlds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin: 20px 0 30px; }
-  article, dialog { color: var(--ink); background: var(--surface); border: 2.5px solid var(--line); border-radius: 22px; box-shadow: var(--pop); }
-  article { display: flex; flex-direction: column; overflow: hidden; }
-  canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; }
-  .info { display: flex; flex-direction: column; padding: 14px 18px 20px; flex: 1; }
-  .info p { margin: 5px 0 17px; }
-  h2 { margin: 0; font: 600 1.45em/1.3 var(--font-display); }
-  .actions, .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: auto; }
-  .actions .btn { padding: 11px 16px; }
-  .copy { background: var(--sun); box-shadow: 0 4px 0 #d9a418; }
-  .copy:active { box-shadow: 0 1px 0 #d9a418; }
-  .bar { justify-content: space-between; }
-  dialog { width: min(660px, 94vw); max-height: 92dvh; padding: 18px; }
-  dialog::backdrop { background: #0e1a36b8; }
-  .close { font-size: 1.5em; padding: 5px 13px; }
-  textarea { width: 100%; height: 49dvh; display: block; resize: none; font: 1em/1.5 Arial, sans-serif; background: var(--bg); color: var(--ink); border: 2px solid var(--line); border-radius: 12px; margin: 12px 0 18px; padding: 14px; }
-  #feedback { margin-bottom: 0; }
-  #notice:not(:empty) { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: #192846; color: white; width: max-content; max-width: 92vw; padding: 12px 20px; border-radius: 16px; text-align: center; pointer-events: none; }
-  @media(max-width: 780px) { .worlds { grid-template-columns: 1fr; } .top nav { margin-inline-start: 0; } }
-  @media(max-width: 440px) { .actions .btn { width: 100%; } }
-</style>
-<script defer src="../assets/a11y.js"></script>
-</head>
+*{box-sizing:border-box}html{color-scheme:dark;--glass:#1c2644;--fg:#f4f7ff;--muted:#bccbe6;--line:#303c5d;--aqua:#67f2e1;--dark:#070b19;--lilac:#cfbaff;background:var(--dark);font-size:16px}
+body{margin:0;color:var(--fg);font:400 1rem/1.52 Rubik,Arial,sans-serif;background:radial-gradient(ellipse 60% 640px at 76% 0%,#1f1e4a,transparent),radial-gradient(ellipse 70% 800px at 0% 9%,#0b2b46,transparent)}
+h1,h2,h3,p{margin:0}button,a,select,textarea,input{color:inherit;font:inherit}button,a,select{cursor:pointer}button,a{text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;background:none;border:none;border-radius:12px;font-weight:500;padding:10px 15px;line-height:1.25;transition:background .2s,transform .2s,border-color .2s}
+button:hover,a:hover{background:#283654}button:active,a:active{transform:scale(.975)}:focus-visible{outline:3px solid #ffda74;outline-offset:3px}
+svg{vertical-align:middle;flex-shrink:0;width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
+[hidden]{display:none!important}.icon{padding:10px}.wrap{max-width:1200px;width:92%;margin:auto}.row,nav,.actions,.tools,.cats,.gline{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row,nav,.tools{justify-content:space-between}
+nav{min-height:78px;padding:12px 0}nav a,nav button{font-size:.97rem}nav a:first-child{padding-inline-start:4px}.home{font-weight:600}
+.accent{color:#081c28;background:var(--aqua);font-weight:700}.accent:hover{background:#adfff2}.edge{background:#131e36;border:1px solid #394868}.mix{background:#e0d4ff;color:#321b55;font-weight:700}.mix:hover{background:#f1ebff}
+.hero{position:relative;background:#10162c;border-radius:28px;isolation:isolate;overflow:hidden;box-shadow:0 0 0 1px #354569,0 25px 65px #03061977}
+.art{display:block;position:relative;overflow:hidden;background:#171e35;aspect-ratio:1.925;isolation:isolate}
+.art:before{content:"";position:absolute;inset:-2%;background-image:url(worlds19.webp);background-size:400% 500%;background-position:var(--x) var(--y);z-index:-1;transition:transform .5s}
+.hero .art{position:absolute;inset:0 auto 0 0;width:59%;height:100%;z-index:-2}
+.hero .art:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0a122000 40%,#10162c 99%),linear-gradient(0deg,#0e102638,transparent 45%)}
+.heroText{padding:38px 4% 40px;width:66%;max-width:720px}
+.over{color:var(--aqua);font-size:.95rem;font-weight:600;display:flex;align-items:center;gap:9px}.over:before{content:"";width:22px;height:3px;background:var(--aqua);border-radius:2px}
+h1{font-size:clamp(2.1rem,4.55vw,3.85rem);line-height:1.12;margin:12px 0 15px;letter-spacing:-.035em;font-weight:800}
+h1 span{color:var(--aqua)}.hero p{color:#e0e9fb;max-width:480px;font-size:1.11rem;text-shadow:0 1px 5px #070e1f}.hero .actions{margin-top:23px}.hero button{padding:13px 19px}
+.tools{margin:32px 0 21px;gap:16px}.cats{gap:6px}.cats button{border-radius:30px;background:#151d34;color:var(--muted);border:1px solid #273452;font-size:.96rem;white-space:nowrap}.cats button[aria-pressed=true]{background:#eff6ff;color:#10182b;font-weight:600}.cats button:hover{border-color:#8cdccd}
+.search{display:flex;align-items:center;gap:8px;padding:0 12px;background:#0d1428;border:1px solid var(--line);border-radius:20px;color:var(--muted)}input{min-width:0;width:158px;border:none;outline:none!important;background:none;padding:9px 0;color:white}input::placeholder{color:#acbad6}.search:focus-within{outline:2px solid var(--aqua)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:23px}
+article{background:linear-gradient(125deg,#17223b,#0f162c);border-radius:21px;border:1px solid #2a3759;overflow:hidden;display:flex;flex-direction:column;position:relative;transition:transform .25s,border-color .25s}
+article:hover{transform:translateY(-3px);border-color:#5e759e}article:hover .art:before{transform:scale(1.055)}
+article .art{border-radius:0;padding:0;width:100%}article .art:focus-visible{outline-offset:-4px}.badge{position:absolute;top:12px;right:12px;display:inline-flex;gap:5px;align-items:center;border:1px solid #ffffff33;background:#070c21dd;color:white;font-weight:500;font-size:.84rem;padding:6px 10px;border-radius:22px}.badge svg{width:16px;height:16px}
+.body{display:flex;flex-direction:column;flex:1;padding:17px 18px 19px}.gline{color:var(--aqua);font-size:.87rem;font-weight:500;gap:8px}.gline b{color:#98afcf;font-weight:400;font-size:.84rem}
+h2{font-size:1.53rem;letter-spacing:-.025em;line-height:1.23;margin:6px 0 8px}.body p{color:#c4d0e9;margin-bottom:20px;line-height:1.46}.body .actions{margin-top:auto;gap:8px}.body button{font-size:.96rem;padding:12px 14px}.body button.accent{flex:1}.body button.edge{flex-grow:.25}
+footer{padding:32px 0 60px;display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;color:var(--muted)}
+body:has(dialog[open]){overflow:hidden}dialog{color:var(--fg);background:#10182f;width:min(650px,94vw);max-height:92dvh;border:1px solid #51618a;border-radius:23px;padding:0;box-shadow:0 20px 90px #010413c4}
+dialog::backdrop{background:#030817db;backdrop-filter:blur(6px)}
+dialog .head{position:sticky;top:0;z-index:5;background:#151f3b;padding:14px 20px;border-bottom:1px solid #2b395c;display:flex;align-items:center;justify-content:space-between;gap:10px}
+dialog h2{font-size:1.3rem;margin:0}.panel{padding:18px 21px 21px}.panel p,.panel li{color:#c6d5ed;margin:0 0 12px}.panel li::marker{color:var(--aqua);font-weight:700}.panel strong{color:white}.panel .actions{margin-top:14px}.panel .actions .accent{flex:1}
+#tabs{display:flex;gap:5px;background:#080f23;padding:5px;border-radius:14px;margin-bottom:16px}#tabs button{flex:1;font-size:.98rem;color:#bfcdea;padding:11px 4px}#tabs [aria-pressed=true]{color:#fff;background:#2c3d63}
+#combine{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;margin-bottom:12px}
+#combine label{min-width:0;display:grid;gap:6px;font-size:.94rem;font-weight:500;color:var(--lilac)}#combine .art{border-radius:11px}
+select,textarea{display:block;width:100%;border-radius:10px;background:#080f24;color:white;border:1px solid #3b4b72;padding:10px}
+select{font-size:.98rem;min-width:0;max-width:100%;text-overflow:ellipsis}textarea{line-height:1.6;resize:vertical;min-height:100px;height:clamp(165px,33vh,370px);padding:15px;font-size:1rem;unicode-bidi:plaintext}
+#combine:not([hidden])~textarea{height:20vh}#help ol{padding:0 20px 0 0}#help h3{margin:12px 0}#hint{font-size:.97rem}
+.toast:not(:empty){position:fixed;z-index:25;bottom:16px;left:50%;transform:translateX(-50%);width:max-content;max-width:92vw;color:#0c1a2f;background:#e4fffa;text-align:center;box-shadow:0 3px 25px #080e20a6;padding:12px 20px;border-radius:14px;font-weight:600;pointer-events:none}
+#empty{text-align:center;padding:35px 0}#empty button{margin:10px}
+@media(max-width:1030px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.heroText{width:72%}.hero .art{width:64%}.hero .art:after{background:linear-gradient(90deg,transparent 10%,#10162c 92%)}.tools{gap:10px}.cats{flex-wrap:wrap}.search{flex:1}.search input{width:100%}.hero p{max-width:80%}}
+@media(max-width:760px){.heroText{width:100%;padding:20px}.hero{border-radius:20px}.hero .art{width:100%;height:auto;position:relative;aspect-ratio:2.14;margin-bottom:-55px}.hero .art:after{background:linear-gradient(0deg,#10162c,transparent 58%)}.hero p{max-width:100%;font-size:1.02rem}.hero .actions{margin-top:16px}.tools{margin:19px 0}.cats button{padding:9px 12px;font-size:.92rem}.grid{gap:15px}nav{min-height:66px;gap:5px}nav a,nav button{padding:10px 8px;font-size:.93rem}nav .actions{gap:5px}.body{padding:14px}#zoom{display:none}h1{font-size:clamp(1.75rem,7.7vw,2.75rem)}}
+@media(max-width:630px){.grid{grid-template-columns:1fr}.hero .actions button{flex:auto;padding:12px 9px;font-size:.95rem}.panel{padding:13px}.panel button{font-size:.95rem}.panel .actions .accent{flex:auto}.panel .actions{gap:6px}#combine{gap:6px}.cats{justify-content:center;width:100%}.tools .search{width:100%;flex:auto}.panel .actions a{padding:10px}.hero .actions{gap:7px}.home span{display:none}.panel p{font-size:.96rem}#combine select{font-size:.91rem;padding:8px 3px}.art{aspect-ratio:1.93}dialog .head{padding:10px 14px}footer{gap:9px}.body .actions button{padding-inline:10px}.tools .cats button{font-size:.89rem}.hero p br{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head>
 <body>
-<a class="skip" href="#main">דילוג לתוכן</a>
-<div class="wrap">
-  <header class="top">
-    <div class="crumbs"><a href="../index.html">חזרה לאתר החוג</a></div>
-    <nav aria-label="כלים">
-      <a href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer">פתיחת Gemini</a>
-      <button class="size-btn" id="size-btn" type="button" aria-pressed="false" aria-label="הגדלת טקסט">א+ טקסט גדול</button>
-    </nav>
-  </header>
-<main id="main">
-  <section class="lesson-hero">
-    <div>
-      <h1>איזה עולם נבנה היום?</h1>
-      <p>בחרי משחק ולחצי על ״העתקת הפרומפט״. פתחי את <bdi>Gemini</bdi> במצב <bdi>Canvas</bdi>, הדביקי בעזרת <bdi>Ctrl+V</bdi> ושלחי.</p>
-    </div>
-  </section>
-<section class="worlds" aria-label="פרומפטים למשחקי תלת־ממד">
-<article class="city">
-<canvas width="320" height="106" aria-hidden="true" data-scene="city"></canvas>
-<div class="info">
-<h2>עיר החלומות</h2><p>חקרי עיר חוף, נהגי ברכב, הטיסי מסוק והקימי חברת תחבורה.</p>
-<div class="actions"><button class="btn copy">העתקת הפרומפט</button><button class="btn ghost preview">הצגת הפרומפט</button></div>
-</div>
-<template>Create an ambitious, visually stunning, fully playable 3D open-world life simulation game called "Dream City".
-
-Use Three.js and WebGL. Build an original living, breathing city that the player can freely explore.
-
-OPEN WORLD:
-- Modern downtown with skyscrapers.
-- Residential neighborhoods with beautiful houses.
-- A tropical beach with animated ocean waves.
-- An airport with airplanes and helicopters.
-- A shopping district, restaurants and parks.
-- Mountain roads, tunnels and suspension bridges.
-- A harbor with boats.
-- Accessible building interiors.
-
-PLAYER:
-Create a detailed animated humanoid character with modest clothing.
-Third-person camera with smooth mouse rotation.
-Walking, running, jumping, swimming and interacting.
-Natural walking and running animations.
-
-VEHICLES:
-The player can approach vehicles, press E to enter, drive them freely and exit at any location.
-
-Include sports cars, buses, boats and helicopters.
-Give each vehicle different handling and physics.
-
-LIVING CITY:
-Traffic follows roads and stops at traffic lights.
-Pedestrians walk on sidewalks.
-Streetlights illuminate at night.
-Include sunrise, sunset, rain, moving clouds and reflections.
-
-MISSION SYSTEM:
-Create 10 fully functional missions:
-- Deliver packages across town.
-- Work as a taxi driver.
-- Rescue stranded hikers using a helicopter.
-- Find a missing puppy.
-- Transport passengers by bus.
-- Explore a hidden island.
-- Photograph landmarks using an in-game virtual camera.
-- Repair the city's electrical network.
-- Participate in an air challenge.
-- Build your own transportation company.
-
-ECONOMY:
-Earn money from missions.
-Buy vehicles, apartments and businesses.
-Decorate your apartment.
-Save all progress using localStorage.
-
-GRAPHICS:
-Beautiful cinematic lighting, detailed architecture, procedural textures, realistic shadows, atmospheric fog, animated trees and impressive water shaders.
-
-Include a rotating minimap, GPS navigation, mission markers and a Hebrew interface.
-
-Build a compact but extremely polished open world.
-Prioritize working systems and visual richness.
-Use procedural generation and optimized rendering.
-
-Create the actual playable game immediately.
-No external API keys.</template>
-</article>
-<article class="dino">
-<canvas width="320" height="106" aria-hidden="true" data-scene="dino"></canvas>
-<div class="info">
-<h2>אי הדינוזאורים</h2><p>בני בית על עץ, גדלי דינוזאור והמריאי מעל הר געש על גבו של חבר חדש.</p>
-<div class="actions"><button class="btn copy">העתקת הפרומפט</button><button class="btn ghost preview">הצגת הפרומפט</button></div>
-</div>
-<template>Create an extraordinary 3D open-world survival and building game called "The Lost Dinosaur Island".
-
-Use Three.js with procedural terrain and beautiful stylized realistic graphics.
-
-Generate a massive tropical island surrounded by a stunning animated turquoise ocean.
-
-Include:
-- Dense tropical forests.
-- Palm trees moving in the wind.
-- Waterfalls, rivers and lakes.
-- Active volcano with flowing lava.
-- Underground glowing crystal caves.
-- Sandy beaches and hidden ancient ruins.
-- Dynamic day and night cycles.
-- Rain, thunderstorms, fog and rainbows.
-
-DINOSAURS:
-Create multiple species of original procedurally modeled dinosaurs with articulated legs, tails and necks.
-
-Include enormous long-necked dinosaurs walking across the landscape, flying reptiles and small friendly dinosaurs.
-
-They should independently wander, eat, drink, sleep and interact with the environment.
-
-PLAYER:
-First-person and third-person camera modes.
-Free movement, running, jumping and swimming.
-
-SURVIVAL AND BUILDING:
-Collect wood, stone, fruit and crystals.
-Chop trees and gather resources.
-Craft useful equipment.
-Build houses, bridges, farms and treehouses.
-Place construction pieces using a transparent preview.
-Allow the player to customize and expand buildings.
-
-DINOSAUR COMPANIONS:
-Discover dinosaur eggs.
-Build a nest and hatch them.
-Feed and raise baby dinosaurs.
-Ride fully grown dinosaurs.
-Unlock flying companions.
-
-MISSIONS:
-Build your first shelter.
-Discover a hidden waterfall.
-Hatch your first dinosaur.
-Explore the volcano.
-Build a boat.
-Reach a mysterious second island.
-
-Include inventory, crafting menu, minimap, day counter and persistent saved progress.
-
-Make the first scene unforgettable:
-The player wakes up on a tropical beach while an enormous dinosaur walks past the rising sun.
-
-All interface text in Hebrew.
-Optimize for ordinary laptops.
-Build a complete playable browser experience.</template>
-</article>
-<article class="park">
-<canvas width="320" height="106" aria-hidden="true" data-scene="park"></canvas>
-<div class="info">
-<h2>פארק החלומות</h2><p>תכנני רכבת הרים, בני את המסלול ועלי לסיבוב בקרון הראשון.</p>
-<div class="actions"><button class="btn copy">העתקת הפרומפט</button><button class="btn ghost preview">הצגת הפרומפט</button></div>
-</div>
-<template>Create an advanced, beautiful 3D theme park construction and management game called "Wonder Park".
-
-The most important feature:
-The player can build an amusement park from scratch and then personally experience every attraction in immersive first-person 3D.
-
-BUILD MODE:
-Start with an empty green landscape and a limited budget.
-Allow free camera movement, zoom, rotation and placement.
-
-The player can build:
-- Custom roller coasters.
-- Ferris wheels with moving cabins.
-- Giant swings.
-- Water slides.
-- Carousels.
-- Bumper cars.
-- Restaurants and ice cream stands.
-- Fountains, gardens, lakes and paths.
-- Decorative lights and colorful entrances.
-
-ROLLER COASTER EDITOR:
-Let the player click to create control points.
-Adjust height, curves, hills and turns.
-Generate a smooth 3D track using CatmullRomCurve3.
-Build support pillars and animated trains.
-Simulate acceleration, gravity and momentum.
-
-RIDE MODE:
-Click any attraction and select "Ride".
-Immediately switch into first-person view.
-Experience the attraction exactly as a visitor would.
-
-The roller coaster camera must follow the track, tilt during turns and communicate incredible speed.
-
-MANAGEMENT:
-Visitors enter the park, walk along paths, queue for attractions and spend money.
-Each visitor has happiness and energy.
-Earn money, unlock attractions and expand the park.
-
-GRAPHICS:
-Beautiful stylized 3D miniature world.
-Animated trees, detailed attractions, colorful lights, realistic shadows and reflections.
-Day-night cycle with spectacular nighttime illumination.
-
-Include a celebration fireworks-style light display when the park reaches 100 visitors.
-
-Create missions, achievements and saved progress.
-
-All menus in Hebrew.
-Make every visible button functional.
-Create a polished, playable browser game.</template>
-</article>
-<article class="sky">
-<canvas width="320" height="106" aria-hidden="true" data-scene="sky"></canvas>
-<div class="info">
-<h2>שומרי השמיים</h2><p>גדלי דרקון מביצה קטנה, עופי בין איים מרחפים ובני בית מעל העננים.</p>
-<div class="actions"><button class="btn copy">העתקת הפרומפט</button><button class="btn ghost preview">הצגת הפרומפט</button></div>
-</div>
-<template>Create a breathtaking 3D open-world adventure game called "Sky Guardians".
-
-The world consists of enormous floating islands above a beautiful endless ocean of clouds.
-
-Each island contains a different ecosystem:
-- Enchanted forests with glowing mushrooms.
-- Snow-covered mountains.
-- Crystal caves.
-- Ancient castles.
-- Golden deserts.
-- Tropical islands with waterfalls falling into the sky.
-- A mysterious floating city.
-
-The player begins inside a small wooden cottage and discovers a mysterious glowing egg.
-
-DRAGON SYSTEM:
-The player must collect resources to hatch the egg.
-A tiny adorable dragon emerges.
-It follows the player around the world.
-The player feeds it, develops its abilities and watches it physically grow through several stages.
-
-Eventually the dragon becomes enormous.
-
-Allow the player to climb onto its back and fly freely through the entire world.
-
-Create detailed procedural dragon geometry:
-Articulated wings, animated tail, moving legs, expressive eyes, scales, horns and glowing patterns.
-
-FLYING:
-Realistic banking, flapping, diving and gliding.
-Fly through clouds and waterfalls.
-Land on any island.
-Experience dramatic changes in altitude and speed.
-
-GAMEPLAY:
-Collect magical crystals.
-Discover rare creatures.
-Build and decorate your own floating home.
-Plant trees and grow food.
-Unlock new islands.
-Meet friendly characters who offer missions.
-Discover additional dragon species.
-
-VISUAL QUALITY:
-Cinematic fantasy atmosphere.
-Volumetric-looking clouds.
-Golden sunlight.
-Glowing particles.
-Animated grass and flowers.
-Beautiful waterfalls.
-Atmospheric depth and dynamic shadows.
-
-Create a spectacular cinematic opening that transitions directly into gameplay.
-
-Include inventory, interactive map, mission journal, progression system and localStorage saving.
-
-Everything in Hebrew.
-Create a real playable 3D browser game.</template>
-</article>
+<div class="wrap" id="top"><nav aria-label="ניווט ראשי">
+<a class="home" href="../index.html"><i data-i="back"></i>חזרה לחוג<span>AI</span></a>
+<div class="actions"><button id="zoom" aria-pressed="false" aria-label="הגדלת טקסט">א+</button><button id="how"><i data-i="help"></i>איך מתחילים?</button><a class="edge" href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini<i data-i="go"></i></a></div>
+</nav>
+<main><section class="hero">
+<div class="art" style="--x:100%;--y:100%" aria-hidden="true"></div>
+<div class="heroText"><div class="over">חוג AI &nbsp;·&nbsp; שיעור 10 &nbsp;·&nbsp; משחקי תלת־ממד</div>
+<h1><span>19 עולמות.</span> מה תבני?</h1>
+<p>בחרי משחק, העתיקי את הפרומפט והדביקי אותו ב־<bdi>Gemini Canvas</bdi>. <br>רוצה להמציא משחק משלך? נסי לשלב שני עולמות.</p>
+<div class="actions"><button class="mix" id="mix"><i data-i="mix"></i>ערבוב עולמות</button><button class="edge" id="random"><i data-i="dice"></i>תפתיעו אותי</button></div></div>
 </section>
-<footer>כדי לשנות את המשחק, כתבי באותה שיחה מה תרצי להוסיף. למשל, ״הוסף למפה אי סודי שאפשר להגיע אליו רק בלילה״.</footer>
-</main>
+<section aria-label="בחירת משחק">
+<div class="tools"><div class="cats" id="cats"></div>
+<label class="search"><i data-i="search"></i><input type="search" id="q" placeholder="חיפוש משחק" aria-label="חיפוש משחק"></label></div>
+<div class="grid" id="grid"></div><div id="empty" hidden>לא מצאתי משחק מתאים.<button class="edge" id="reset">כל המשחקים</button></div>
+</section></main>
+<footer><button class="edge" id="fix"><i data-i="tools"></i>המשחק נתקע? פרומפט לתיקון</button><a href="#top">חזרה למעלה ↑</a></footer>
 </div>
-<dialog aria-labelledby="promptTitle">
-<div class="bar"><h2 id="promptTitle"></h2><button class="btn ghost close" aria-label="סגירה">×</button></div>
-<textarea aria-label="הפרומפט המלא" readonly dir="ltr" spellcheck="false"></textarea>
-<div class="actions"><button class="btn copy">העתקת הפרומפט</button><button class="btn ghost select">סימון כל הטקסט</button></div>
-<p id="feedback" role="status"></p>
+<div id="message" class="toast" role="status"></div>
+<dialog aria-labelledby="title" id="dialog">
+<div class="head"><h2 id="title"></h2><button id="close" class="icon edge" aria-label="סגירה"><i data-i="x"></i></button></div>
+<div class="panel" id="help" hidden>
+<ol><li>בחרי תמונה שמסקרנת אותך ולחצי על <strong>העתקת הפרומפט</strong>.</li><li>פתחי את <strong>Gemini</strong>, בחרי ב־<bdi>Canvas</bdi> אם האפשרות זמינה, הדביקי בעזרת <bdi>Ctrl+V</bdi> ושלחי.</li><li>נסי להתחיל משחק, השיגי יעד אחד ובדקי שהתחלה מחדש עובדת.</li><li>כשהמשחק עובד, חזרי לכרטיס, לחצי על <strong>פרטים ושדרוג</strong> ובחרי <strong>שדרוג</strong>. הדביקי אותו באותה שיחה.</li></ol>
+<h3>אתגר לחוג</h3><p>ערבבי שני עולמות ונסי להוציא מהם משחק שחברה תוכל להבין בלי הסבר. תני לה לשחק דקה, שאלי מה היה חסר לה ושפרי רק דבר אחד.</p>
+<p>האיורים כאן נותנים השראה. את המשחק עצמו יוצרים בג׳מיני, ולפעמים צריך לבקש תיקון. במשחק זוגי משתמשים במקלדת אחת.</p>
+<button class="accent" id="choose">לבחירת משחק</button></div>
+<div class="panel" id="studio">
+<div id="tabs"><button data-mode="base">המשחק</button><button data-mode="plus">שדרוג</button><button data-mode="mix">ערבוב עולמות</button></div>
+<div id="combine"><label>משחק בסיס<span class="art" id="a"></span><select id="first" aria-label="משחק בסיס"></select></label>
+<button id="shuffle" class="edge icon" aria-label="הגרלת שילוב אחר" title="הגרלת שילוב אחר"><i data-i="mix"></i></button>
+<label>כוח מעולם אחר<span class="art" id="b"></span><select id="second" aria-label="עולם נוסף"></select></label></div>
+<p id="hint"></p>
+<textarea id="out" aria-label="הפרומפט המלא" readonly spellcheck="false" dir="rtl"></textarea>
+<div class="actions"><button class="accent" id="take"></button><button id="select" class="edge">סימון הכול</button><a href="https://gemini.google.com/app" target="_blank" rel="noopener">פתיחת Gemini<i data-i="go"></i></a></div></div>
+<div class="toast" id="dmsg" role="status"></div>
 </dialog>
-<div id="notice" role="status"></div>
 <script>
-// Small, deterministic pixel landscapes for the four game worlds.
-function paint(canvas) {
-  const ctx = canvas.getContext('2d')
-  const scene = canvas.dataset.scene
-  let seed = 811
-  const random = () => {
-    seed = (seed * 16807) % 2147483647
-    return seed / 2147483647
-  }
-  const { round, sin, cos, PI } = Math
-  function rect(x,y,w,h,color) {
-    ctx.fillStyle = color
-    ctx.fillRect(round(x),round(y),round(w),round(h))
-  }
-  function circle(x,y,r,color) {
-    for(let row=-r;row<=r;row++) {
-      const half = round(Math.sqrt(r*r-row*row))
-      rect(x-half,y+row,2*half+1,1,color)
-    }
-  }
-  function line(x1,y1,x2,y2,color,thickness=1) {
-    const length = Math.max(1,Math.ceil(Math.hypot(x2-x1,y2-y1)))
-    for(let i=0;i<=length;i++) rect(x1+(x2-x1)*i/length,y1+(y2-y1)*i/length,thickness,thickness,color)
-  }
-  function gradient(y1,y2,top,bottom) {
-    const fill = ctx.createLinearGradient(0,y1,0,y2)
-    fill.addColorStop(0,top)
-    fill.addColorStop(1,bottom)
-    rect(0,y1,320,y2-y1,fill)
-  }
-  function ridge(y,height,color) {
-    for(let x=0;x<320;x++){
-      const edge = y+height*(.52*sin(x*.082)+.31*sin(x*.18)+.14*sin(x*.31)+random()*.2)
-      rect(x,edge,1,108-edge,color)
-    }
-  }
-  const skies = {city:['#422899','#ff9178'],park:['#375fc3','#ffbe9c'],dino:['#1eb7c9','#fff598'],sky:['#35257d','#fa98c3']}
-  gradient(0,76,...skies[scene])
-  if(scene!=='dino') for(let i=0;i<76;i++) rect(random()*320,random()*54,1,1,'#ffffffa8')
-  const sunX = {city:158,park:200,sky:195,dino:218}[scene]
-  circle(sunX,39,25,'#fffbee23')
-  circle(sunX,39,19,scene==='sky'?'#fff4ff':'#ffeaaf')
-  for(let i=0;i<18;i++){
-    const x = random()*330-16
-    const y = random()*39+7
-    for(let j=0;j<4;j++) rect(x+random()*26,y+random()*4,random()*17+8,1+random()*2,'#fffde332')
-  }
-  function water(color,deep) {
-    gradient(79,106,color,deep)
-    for(let i=0;i<208;i++) {
-      const y = 79+random()*27
-      const x = random()*320
-      rect(x,y,random()*9+1,1,Math.abs(x-sunX)<20?'#fff7aabc':'#dbffff63')
-    }
-  }
-  if (scene==='city') {
-    ridge(69,8,'#864d9c')
-    for(let layer=0;layer<3;layer++){
-      for(let x=-2;x<320;){
-        const width = 6+round(random()*13)
-        const height = round((random()*45+10)*Math.min(1,Math.abs(x-155)/90))+7
-        const y = 80-height
-        const color=['#8b508e','#45387a','#1d2458'][layer]
-        rect(x,y,width,height,color)
-        rect(x,y,3,height,'#ffffff1a')
-        if(height>34) {
-          rect(x+3,y-4,width-6,4,color)
-          rect(x+5,y-12,1,10,color)
-          rect(x+5,y-13,1,1,'#ffcbc5')
-        }
-        for(let k=x+2;k<x+width-2;k+=4)for(let j=y+3;j<79;j+=4){
-          if(random()<.6)rect(k,j,2,2,random()<.6?'#ffbc8a':'#8eeaff')
-        }
-        x+=width+round(random()*13)
-      }
-    }
-    water('#ed869e','#294899')
-    for(const x of [73,241]){
-      rect(x,31,6,62,'#171d45')
-      rect(x,31,2,62,'#ff8e68')
-      for(let offset=-84;offset<=84;offset++){
-        const y=36+27*(1-(1-Math.abs(offset)/84)**2)
-        rect(x+offset,y,1,2,'#23204c')
-        if(offset%7===0)rect(x+offset,y,1,70-y,'#49326e')
-      }
-    }
-    rect(0,69,320,5,'#191c42')
-    rect(0,69,320,1,'#ffbc80')
-    for(let x=0;x<320;x+=16)rect(x,67,4,2,'#fff1af')
-  }
-  if (scene==='dino') {
-    ridge(60,14,'#529994')
-    for(let x=0;x<129;x++){
-      const y=27+Math.max(0,Math.abs(x-65)-11)*.84+random()*2
-      rect(x,y,1,90-y,'#49667a')
-      if(Math.abs(x-65)<28)rect(x,y,1,3+random()*6,'#ff8355')
-    }
-    ridge(70,11,'#277770')
-    water('#32cfc8','#0c6c82')
-    const dark='#123f47'
-    for(let i=0;i<85;i++){
-      const x=i*.72+112
-      const y=60+13*(1-i/85)**2
-      circle(x,y,round(1+i*.11),dark)
-    }
-    for(let x=-26;x<=26;x++)rect(181+x,62-15*Math.sqrt(1-(x/26)**2),1,26*Math.sqrt(1-(x/26)**2),dark)
-    for(const x of [161,172,190,197])line(x,65,x+3,87,dark,6)
-    for(let i=0;i<54;i++)circle(195+31*sin(i/54*1.6),60-i*.85,round(8-i*.08),dark)
-    circle(228,15,6,dark)
-    rect(228,13,11,6,dark)
-    rect(229,13,2,2,'#ffe093')
-    for(let x=205;x<241;x+=3)rect(x,89+random()*6,6,1,'#76ffe2')
-    for(const x of [8,42,281,309]){
-      const y=x===42||x===281?45:15
-      line(x,y,x-7,105,dark,4)
-      for(let f=0;f<8;f++){
-        const length=16+random()*26
-        const slope=random()*.9
-        for(let t=0;t<length;t++)rect(x+(f%2?1:-1)*t,y-t*slope+t*t*.027,2,2+random()*5,dark)
-      }
-    }
-    ridge(103,9,'#133947')
-  }
-  if (scene==='park') {
-    ridge(77,8,'#884e8b')
-    ridge(87,8,'#493d79')
-    const rail = x=>54+18*sin(x*.048)+10*cos(x*.083)
-    for(let x=0;x<320;x++){
-      const y=rail(x)
-      if(x%7===0)line(x,y,x,98,'#502d60',2)
-      rect(x,y,1,4,'#de435e')
-      rect(x,y,1,1,'#fff2bb')
-    }
-    for(let x=133;x<163;x+=6)rect(x,rail(x)-5,6,5,'#2d2b59')
-    const cx=85,cy=49
-    const plum='#282555'
-    line(cx,cy,cx-19,100,plum,4)
-    line(cx,cy,cx+19,100,plum,4)
-    for(let i=0;i<360;i++){
-      const a=i*PI/180
-      const x=cx+cos(a)*37,y=cy+sin(a)*37
-      if(i%15===0)line(cx,cy,x,y,'#583365')
-      rect(x,y,2,2,plum)
-      if(i%4===0)rect(x,y,1,1,'#ffed85')
-    }
-    for(let i=0;i<12;i++){
-      const x=cx+cos(i*PI/6)*37,y=cy+sin(i*PI/6)*37
-      rect(x-4,y,9,7,plum)
-      rect(x-3,y+1,7,3,'#fff8bc')
-      rect(x-3,y+5,7,2,i%2?'#36d1d6':'#ff6575')
-    }
-    circle(cx,cy,6,'#ffba64')
-    circle(cx,cy,3,plum)
-    for(const x of [10,135,218,255,304]){
-      rect(x-19,80,38,20,'#f96279')
-      for(let t=-22;t<=22;t++)rect(x+t,58+Math.abs(t),1,24-Math.abs(t),Math.floor(t/5)%2?'#fff6bf':'#e64362')
-      rect(x,48,1,12,plum)
-      rect(x,48,9,4,'#ffda47')
-      rect(x-6,86,12,13,plum)
-    }
-    ridge(99,4,'#212953')
-    for(let x=0;x<320;x+=5)rect(x,100+3*sin(x/14),2,2,'#fff399')
-  }
-  if (scene==='sky') {
-    ridge(78,13,'#cd87cc')
-    ridge(90,8,'#8b68bc')
-    function island(x,y,w){
-      for(let i=-w;i<=w;i++){
-        const thickness=(w-Math.abs(i))*.76+random()*5
-        rect(x+i,y,1,thickness,i<-2?'#433574':'#6a448e')
-        rect(x+i,y-2,1,3+random()*3,'#3db2ad')
-        rect(x+i,y-3,1,2,'#93f2ce')
-      }
-      for(const t of [-.62,0,.58]){
-        const h=t===0?w:round(w*.67)
-        const tx=x+t*w
-        rect(tx-5,y-h,11,h-3,'#ffd2cf')
-        rect(tx-5,y-h,4,h-3,'#ac75b8')
-        for(let i=0;i<11;i++)rect(tx-i*.6,y-h-11+i,i*1.2+1,1,'#6333a1')
-        for(let row=y-h+4;row<y-6;row+=6)rect(tx+1,row,2,3,'#78458f')
-      }
-      rect(x+4,y,4,105-y,'#7eddf699')
-      rect(x+5,y,1,105-y,'#fff7ffbb')
-    }
-    island(55,65,35)
-    island(287,52,22)
-    island(242,90,16)
-    const ink='#241f58'
-    for(let i=0;i<57;i++){
-      circle(124+i,55+sin(i*.1)*7,round(1+3*i/57),ink)
-      if(i<34) {
-        const top=16+Math.abs(i-12)*.8
-        rect(149+i*.7,top,1,55-top-Math.abs(i-12)*.6,ink)
-        rect(166+i,24+Math.abs(i-22)*.75,1,23-Math.abs(i-10),ink)
-      }
-    }
-    line(175,49,191,36,ink,5)
-    circle(194,37,5,ink)
-    rect(194,36,11,4,ink)
-    rect(195,35,1,1,'#fff3bc')
-    for(let i=0;i<25;i++){
-      const x=random()*320, y=97+random()*15
-      circle(x,y,round(random()*12+3),'#e9c6ff')
-    }
-  }
-}
-document.querySelectorAll('[data-scene]').forEach(paint)
+const games = [
+ {
+  "title": "עיר החלומות",
+  "cat": "עולם פתוח",
+  "sub": "נהיגה וטיסה",
+  "tease": "הגשר נעלם מתחת למים. הפכי את המכונית לסירה והאירי את העיר לפני פסטיבל הלילה.",
+  "cinema": "עיר נמל בשעת זהב. פתח במבט מאחורי מונית צהובה, עם רכבל מעל גגות, צלליות ספינות ופס אור על הכביש. תוך כדי נהיגה יתחיל החושך לבלוע רובע אחר רובע. המטרה היא להפעיל את שלושת מגדלי האור בכל סדר.",
+  "rules": "צור רשת רחובות קטנה עם לולאת חוף, תעלה, כיכר ומנחת. חצים לנהיגה ולפנייה, בלימה והילוך אחורי. במגדל הראשון עוצרים בעיגול לטעינת סוללה. בטעינה הראשונה המים עולים במשך שש שניות. גלגלי המונית מתקפלים, מצופים נפתחים ואותה מכונית משייטת עם סחיפה ושובל. השאר מסלול יבש וגם מעבר מים לכל יעד. E ליד המנחת מעביר למסוק בעל גובה בטוח ונחיתה אוטומטית בכל מגדל. אפשר לחזור למונית. מפה זעירה מראה רציפים ויעד שסומן בלחיצה. הפעלת המגדל השלישי מדליקה גל אורות מן הנמל אל הגגות, ואז אפשר להמשיך לטייל. אם נתקעים, מקש חילוץ מחזיר לכיכר בלי למחוק התקדמות. בדוק גם מסלול הפוך שמתחיל במגדל שעל האי דרך גשר נמוך.",
+  "up": "פתח חברת תחבורה. תן לבחור היכן לבנות שני רציפים מרווחי שליחויות. מעבורת אוטומטית מפליגה ביניהם ואפשר לעלות עליה עם המונית. הכנס משימת הסעת רובוט שהתיק שלו נשאר ברציף השני. שמור שדרוגים מקומית אם אפשר.",
+  "power": "הצפה",
+  "mix": "הוסף גל שעולה לאט ומשנה את חוק התנועה למספר שניות. על המשטח הכחול יש החלקה, שובל וקיצור דרך אופציונלי. סמן את הגעת הגל והשב את האחיזה בהדרגה."
+ },
+ {
+  "title": "אי הדינוזאורים",
+  "cat": "עולם פתוח",
+  "sub": "חקר ובנייה",
+  "tease": "טביעת רגל ענקית מתמלאת במים. עקבי אחריה, בקעי ביצה ובני מקלט על עץ לפני ההתפרצות.",
+  "cinema": "פתח מתוך טביעת רגל בבוץ. צוואר דינוזאור ענק חוצה את השמש, להקת ציפורים ממריאה מעל המפל ואפר אדום עולה מהר געש מרוחק. השחקנית היא רובוטית מחקר עם תרמיל שמתקפל לכנפיים. אפשר לנוע בחופשיות בין חוף, חורשה ומערת בזלת.",
+  "rules": "חצים לתנועה ביחס למבט, גרירה לסיבוב, רווח לקפיצה ו־E לפעולה המסומנת. אספי שלושה ענפים לחיזוק קן שנפל והביאי שני פירות לגור הבוקע ממנו. הגור עוקב, מריח פרי קרוב ומסמן אותו בקול. הצג מתאר שקוף של חלקי בית עץ שאפשר לסובב ולהציב בשישה חיבורים תקינים, כולל מדרגות. אספי ארבע קורות מסומנות להשלמת רצפה, סולם, גג וגשר. ברגע שהבית מוכן, הלבה מכסה את השביל התחתון ורק אז מתחיל שלב התעופה. E ליד הפטרוזאור מעביר לטיסה עם הגור בסל. עברי בשלוש קשתות סלע ונחתי במקלט. תן לראות את הבית שבנית מתוך האוויר. עצים מחדשים חומר, נפילה מחזירה לאזור בטוח, וודא שהגור לא נתקע בין סלעים.",
+  "up": "הוסף טבלת עקבות שממלאים בעזרת שלושה סימנים בקרקע. אם מוצאים את כולם, נחשפת לגונה בתוך הר הגעש ובה מין חדש. תן לבחור צבע לקשקשים ולגדל דור שני שיודע להעביר קורות.",
+  "power": "חבר קטן",
+  "mix": "צור גור שמחקה את אופן התנועה של הדמות ומרמז בתנועה היכן כדאי לפעול. אם מקרבים אותו לשלושה סימנים נסתרים הוא גדל, משנה צורה ומעניק בונוס."
+ },
+ {
+  "title": "פארק החלומות",
+  "cat": "בנייה",
+  "sub": "תכנון וניהול",
+  "tease": "בני רכבת הרים, שבי בקרון הראשון וגלי אם המסלול שתכננת מצליח לעבור בתוך מפל.",
+  "cinema": "פארק מיניאטורי על אי ענקי. פתח בזינוק דרך קיר מים שנפתח לשנייה ואז התרחק עד שכל המסילה נראית כמו סרט אדום בידיה של המתכננת. נורות לאורך הפסים, גלגל ענק מסתובב, עצים וצללי עננים על הדשא.",
+  "rules": "התחל עם תחנה, 600 מטבעות ומסלול טבעת לדוגמה. תן לגרור שש נקודות עגינה במבט על על גבי רשת, לשנות גובה בכפתורי פלוס ומינוס ולהוסיף פנייה רחבה או מנהרה. בנה עקומת CatmullRom סגורה אחת. חשב ממנה גם את שני הפסים, התמיכות וגם את מסלול העיניים בקרון לפי מרחק אמיתי. הצג עלות, אילו חלקים מסוכנים וכפתור ביטול. חסום שיפוע קיצוני, חצייה באותו גובה וחריגה מהתקציב. תמיד אפשר לשחזר דוגמה תקינה. לחיצה על ״נוסעים״ מחליפה למבט קדמי עם הטיה רכה בפנייה, עלייה בשרשרת ותאוצה בירידה. אספי שלושה כוכבים על ידי העברת המסילה בשלוש טבעות נגישות, אחת בתוך המפל. בדוק שקיים פתרון בתקציב. סיים במופע זיקוקים וברכבת שממשיכה לפעול ברקע.",
+  "up": "פתח מצב ניהול. מקם דוכן וקרוסלה על משבצות לצד שביל. שלח אורחים רובוטיים לבחור תור לפי אורך ותקציב. מחיר הכרטיס וההתרגשות מהירידה הגבוהה משפיעים על ההכנסות. אפשר לעלות גם על הקרוסלה ולראות את המסילה שבנית.",
+  "power": "רכבת הרים",
+  "mix": "הוסף מסילת בונוס קצרה עם פנייה מוגבהת, עלייה אטית וצלילה דרך טבעת. תן לעלות עליה מרצון ולחזור בדיוק לנקודה שממנה יצאנו עם פרס לפי הדיוק."
+ },
+ {
+  "title": "שומרי השמיים",
+  "cat": "עולם פתוח",
+  "sub": "תעופה וגידול",
+  "tease": "בקשי מדרקון קטן להדליק פנס. כשיֵגדל, טוסי על גבו אל הטירה שמעל הסערה.",
+  "cinema": "ביצה שקופה זזה בקן בקצה אי ומבעדה רואים הבזק קטן בכל פעימת לב. מאחור נשפך מפל לתוך עננים. במרחק נראית טירה הפוכה. בנה דרקון בעל עיניים עוקבות, צוואר גמיש, זנב מפרקי וכנפיים מתקפלות שנפתחות לפני קפיצה.",
+  "rules": "אספי בחצים שלושה פירות בתוך חורשה והאכילי את הגור ב־E. הוא בוקע, רץ לידך ונושף אור לפנס הראשון. בזכות הפנס צומחות נוצות על כנפיו והוא גדל. רווח לידו מעלה על גבו. בטיסה חצים לפנייה ולטיפוס או צלילה, רווח לנפנוף, שחרור לדאייה. צור שלושה איים בגבהים שונים עם משבי עלייה מסומנים בתלתלי אבק. השלימי שני פנסים נוספים באמצעות צלילה דרך טבעת והתקרבות לפנס עם מטען. בכל הצלחה הטירה מסתובבת ב־60 מעלות עד ששערה ישר בנחיתה הסופית. הצג חץ ליעד והבדל גבהים. תמיד אפשר לשוב בהדרגה למעלה מרצפת העננים. הנחיתה בטירה חושפת קן חדש והצל של הדרקון הבוגר מכסה את האי הראשון.",
+  "up": "פתח סדנת בנייה על אי הבית. גבישים מהטיסה הופכים לאריחים, חממה ומזח אווירי. הוסף ביצת דרקון קרח שמקפיא מפלים לגשרים. אפשר להחליף בין הדרקונים בלי לאבד את הבית או את הפנסים.",
+  "power": "כנפי דרקון",
+  "mix": "הוסף זוג כנפיים שנפתח אחרי שלוש פעולות מוצלחות ומאפשר לדלג מעל מכשול אחד. במשחק בנייה תן לכנפיים לשאת חלק למקום שקשה להגיע אליו. הצג צל ויעד נחיתה."
+ },
+ {
+  "title": "מרוץ על שני צדי הכביש",
+  "cat": "אקשן",
+  "sub": "מרוץ כבידה",
+  "tease": "הכביש נגמר מול גורד שחקים. התהפכי אל הצד התחתון ועקפי את המכונית שמעלייך.",
+  "cinema": "מכונית טורקיז מזנקת על גשר זכוכית בגובה קילומטר. הפנסים הכתומים שמשתקפים לכאורה באספלט שייכים ליריבה אמיתית שדוהרת הפוך מתחת לגלגלים. מגדלי סגול וכחול, מסילות אור וגשם דק הנמתח רק בשולי המסך.",
+  "rules": "בנה מסלול של 75 שניות לאורך עקומה תלת־ממדית. שמור לכל רכב מרחק, אחד משלושה נתיבים וצד. האצה אוטומטית, החצים ימינה ושמאלה להחלפת נתיב ורווח להיצמד לצד האחר בסיבוב של חצי שנייה. סובב גם את המבט במצב רגיל ושמור ימין ושמאל ביחס למסך. במצב מופחת תנועה בצע מעבר קצר ללא גלגול. נעל היפוך כפול ושמור מומנטום. תן חמש שניות אימון ואז שלושה אזורים. דלגי מתחת לפער, אספי טבעות טורבו משני הצדדים ולבסוף עברי בתוך שעון שמחוגיו משאירים מעבר בטוח מתחלף. תכנן קודם נתיב עביר והצג התרעה של שתי שניות. שתי יריבות כפופות לאותם חוקים. נפילה מחזירה לשער האחרון בקנס שתי שניות. סיים בצילום קו הסיום עם דירוג, זמן ופירוט העקיפות. בדוק היפוך באמצע פנייה.",
+  "up": "שמור דגימת מרחק, נתיב וצד בכל עשירית שנייה של הריצה הטובה ביותר. בסיבוב הבא התחרי מול ההקלטה כיריב שקוף. אם ההפרש בסיום קטן משנייה, הקרן שוב את שלוש השניות האחרונות במבט צד שמראה את שני צדי הכביש יחד.",
+  "power": "היפוך כבידה",
+  "mix": "פתח למשך שש שניות מסלול מקביל על התקרה. לחיצה אחת מחליפה בין המשטחים והפיכה שנייה מחזירה בבטחה. במשחק בנייה הפוך את כוח המשיכה של חלק בונוס יחיד. סמן מראש היכן יסתיים ההיפוך."
+ },
+ {
+  "title": "נבחרת של ילד אחד",
+  "cat": "אקשן",
+  "sub": "כדורגל בזמן",
+  "tease": "מסרי למקום ריק. שמונה שניות אחר כך תגיעי לשם בעצמך כדי לבעוט לשער.",
+  "cinema": "גשם מבריק על דשא באצטדיון לילי. רובוט קטן עומד מול שוער מכני. במבט אלכסוני מלמעלה רואים את כל הרחבה. כשנגמר הזמן, טיפות הגשם שבות לשמיים והרובוט מהניסיון הקודם מופיע ככפיל שקוף.",
+  "rules": "חצים לתנועה ורווח לטעינה ושחרור בעיטה בכיוון הריצה. לכל מגרש ארבעה ניסיונות של שמונה שניות. הקלט בכל ניסיון מיקום וכיוון ב־30 דגימות לשנייה ואת רגעי הבעיטה. בסיבוב הבא שגרי רובוט מאגף אחר. שחזר במקביל את כל הכפילים, אבל חשב את הכדור מחדש. הכפיל יכול לבעוט רק אם הכדור בטווח. סמן על הדשא היכן ומתי תתרחש המסירה. שלושה מגרשים, עם שוער איטי, מחיצה מסתובבת ולבסוף שער שנפתח כשכפיל דורך על לוחית. מסירה מכפיל ואחריה גול מזכה בשלושה כוכבים. אחרי גול עבור למגרש הבא ואפס הקלטות, אחרי ארבע החמצות נסה שוב את אותו מגרש. ודא שאפשר לעבור את הראשון במסירה אחת.",
+  "up": "צור שידור חוזר של הגול ממבט רחפן. שרטט קשת לכל מסירה, השהה ברגע קבלת הכדור והצג כמה שניות אחורה בזמן שייכת המבשלת. אפשר לדלג ולשמור את שער השיא בתוך המשחק.",
+  "power": "מסירה בזמן",
+  "mix": "הקלט פעולה מוצלחת והפעל הד שלה שמונה שניות אחר כך. סמן את מקום ההד מראש. מי שמתזמנת איתו פעולה נוספת מקבלת בונוס משותף."
+ },
+ {
+  "title": "עיר הנייר",
+  "cat": "בנייה",
+  "sub": "צביעת שטחים",
+  "tease": "צבעו רחובות משני צדי עיר נייר. כשהדף מתקפל, מי תשתלט על הגגות של היריבה?",
+  "cinema": "ספר תלת־ממדי נפתח על שולחן עץ. מתוך הדף קופצים מגדלים מנייר לבן, חלונות עם חיתוכי כוכבים ועצי אוריגמי. שתי חותמות נעות בעיר ומשאירות אחריהן פסי דיו בכתום ובטורקיז עם דוגמאות שונות.",
+  "rules": "לשתיים על מקלדת אחת. WASD מול החצים, לחיצות בו־זמניות. חלק את הדף לרשת 12 על 10. לכל משבצת בעלות אחת לפי הביקור האחרון. בכל עשר שניות חצי מהדף מתקפל סביב ציר במרכז, מטביע דיו ונפתח. תן התראה של שלוש שניות עם חץ מנוקד והדמיית קצה ההדפס. סדר כיוונים מתחלף. הקפא שעון ותנועה בזמן האנימציה. העתק גוון מתמונת מצב אל תא הראי רק אם המקור צבוע. הנמך בניינים לפני סיבוב חצי הדף כקבוצה והקפץ אותם מחדש. חשב שטחים מחדש, הצג אחוזים ואחרי שישה קיפולים הכרז על ניצחון או תיקו. בדוק התאמת שתי הפינות בכל כיוון.",
+  "up": "הוסף שלולית דיו מזהב לכל צד. חמש המשבצות הבאות שצובעים מקבלות חותם שעווה ומוגנות מפני הקיפול הקרוב. הוסף תיעוד מואץ שמציג איך ספר לבן הפך לעיר בשני צבעים.",
+  "power": "קיפול נייר",
+  "mix": "הוסף משטח נייר שמתקפל לצורת ראי. פעולה בצד אחד שלו מטביעה סימן גם בצד השני, ושני סימנים תואמים יוצרים פרס. הראה את הקפל לפני הסיבוב."
+ },
+ {
+  "title": "היקום בתוך טיפה",
+  "cat": "עולם פתוח",
+  "sub": "התפתחות וחקר",
+  "tease": "בלעי גרגרי אור וגדלי עד שתגלי שכל האוקיינוס היה רק טיפה אחת על עלה.",
+  "cinema": "יצור זעיר עם סנפירים שקופים שוחה בין יערות של אבקה זהובה. בכל פעם שהוא גדל, המבט מתרחק בתנועה רציפה והעולם הקודם מתגלה כחפץ קטן בתוך העולם החדש. בסוף רואים בתוך אישון היצור את הטיפה שבה הכל התחיל.",
+  "rules": "חצים או גרירה מכוונים שחייה חלקה במישור בתוך נפח תלת־ממדי. הגבל עומק משחק כדי שלא נחמיץ פריטים שנראים צמודים. בכל אחד מארבעה עולמות יש לבלוע חמישה עצמים קטנים ממך. מעבר מטיפה על עלה לבריכה, משם לים מסביב לכוכב ולבסוף לשדה שביטים. עצמים מותרים מוקפים טבעת, קוצים דוחפים אחורה. השאר שישה עצמים נגישים בכל עת. ארוז את הסביבה הישנה בקבוצה מתכווצת בתוך החדשה ושמור את כיוון השחייה. הוסף איבר חדש ומועיל בכל מעבר. אחרי 20 איסופים ב־100 שניות חזור בזום אל הטיפה בתוך העין. עצור את הזמן במעברים והצע מצב חופשי ללא שעון.",
+  "up": "בכל מעבר הצע בחירה בין מגנט עם מחושים לבין זינוק בעזרת סנפיר טורבו. שמור את בחירות הגוף בסדר שנבחרו. בגמר בנה גלריה מסתובבת שמראה את הדורות ואת ההבדלים בתנועה.",
+  "power": "עולמות מקוננים",
+  "mix": "הפוך פריט שכבר נאסף לשער זעיר. בהגדלה מתגלה בתוכו גרסה מיניאטורית של אזור המשחק עם יעד קצר אחד. ביציאה חזור עם סמל שמזכיר את העולם הקטן."
+ },
+ {
+  "title": "צבא השכפולים",
+  "cat": "אקשן",
+  "sub": "מרוץ גבישים",
+  "tease": "התחילו בשני רובוטים וסיימו בשמונה. כל מסלול שתבחרו יחזור בדיוק ברגע הכי מפתיע.",
+  "cinema": "פס ייצור נחושת נפתח, קיטור בוקע משני תאים ומאחוריהם עיר של גלגלי שיניים. על רצפת המפעל מסומנים מיקומי גבישי קרח. כל 12 שניות שעון המפעל מצלצל והזמן חוזר אחורה.",
+  "rules": "שתיים על מסך אחד במבט איזומטרי קבוע. תנועה ב־WASD ובחצים ביחס למסך. ארבעה סיבובים של 12 שניות. הקלט מיקומים לפי שעון קבוע ב־20 דגימות בשנייה. בגמר כל סיבוב הצג שנייה אחת לאחור, חדש את אותם 20 גבישים, הוסף כפיל מכל צד לכל ההקלטות הקודמות והפעל אותם שוב מההתחלה לצד השחקניות החיות. כולם אוספים, אין חסימה בין דמויות. תן טבעת לבנה רק לשני הרובוטים שבשליטה. בגביש שנאסף באותו צעד על ידי שני צוותים חלק את הניקוד. בגמר הצג ניקוד מצטבר כולל תרומת כל כפיל וניצחון או תיקו. בדוק שברביעי יש שמונה דמויות ובאיפוס רק שתיים.",
+  "up": "בסיבוב השלישי כל צוות מקבל גביש ענקי עם שני מתגים. מקם מתג אחד במסלול קיים של כפיל, צייר מתי הוא יגיע, ואת השני במקום נגיש לרובוט החי. הפעלה יחד פותחת את כספת הגביש.",
+  "power": "כפיל מסלול",
+  "mix": "צור כפיל שקוף שחוזר על חמש השניות האחרונות פעם אחת. הצב מתג בונוס על המסלול המוקלט ומתג סמוך לדמות החיה. הפעלה משותפת מעירה מכונה עתיקה."
+ },
+ {
+  "title": "המסילה עוד לא קיימת",
+  "cat": "בנייה",
+  "sub": "ציור מסלולים",
+  "tease": "הקטר כבר מעבר לצוק. ציירי מסילה מתחת לגלגלים לפני שייגמר הדיו.",
+  "cinema": "קטר נחושת פורץ ממנהרה והמצוקים האדומים נפתחים לקניון עמוק. שני קרונות מיטלטלים, בלוני אוויר מרחפים בעומק. קרני אור מהגלגלים הופכות את הקו המצויר לקורות ולפסי פלדה ממש לפני הנסיעה.",
+  "rules": "מבט צד עם עדשה פרספקטיבית. ארבע שניות של מסילה מוכנה. גרירה בעכבר או במגע מחברת נקודות מקצה המסילה בתוך מישור קבוע באמצעות Raycaster. הגבל שיפוע וציור לאחור, החלק פניות והצג תצוגה מקדימה עם מחיר בדיו. החזק רשימת נקודות עם מרחק מצטבר. דגום ממנה קטר ושני קרונות בהפרשי מרחק קבועים, סובב לפי שיפוע ותן לירידה להאיץ. חצי מהמסך לפחות פנוי לפנים. עברי בשלושה קניונים דרך תחנות בגבהים שונים. עננים כחולים ממלאים דיו. תן מסלול אפשרי עם עודף דיו. בסוף פס האט לשנייה כדי לאפשר הצלה. נפילה משחזרת את התחנה, הדיו והמסילה הבטוחה. בסיום המבט מתרחק ורואים את כל הדרך שבנית.",
+  "up": "הוסף מנהרה שמושכת את הרכבת אל תחתית הפסים למשך עשר שניות מעל עיר הפוכה. הפוך את השפעת השיפוע על התאוצה ואת כיוון העשן. סמן את כיוון הכבידה והכן קטע יציאה בטוח.",
+  "power": "מסילה מצוירת",
+  "mix": "אפשר לצייר בקו אחד גשר, מסלול או מסילת אספקה בין שני עוגנים. הפוך את הציור למסלול תלת־ממדי פעיל. הגבל את כמות הדיו ותן ניסיון חוזר בלחיצה."
+ },
+ {
+  "title": "הכוכב שאני ציירתי",
+  "cat": "בנייה",
+  "sub": "פיסול וכבידה",
+  "tease": "משכי הר מתוך כוכב לכת, זנקי ממנו ברכב ירחי ונסי לאסוף סוללות תוך כדי הקפה.",
+  "cinema": "כדור ירוק עם צוקים מקופלים צף מעל טבעות שבתאי. משיכת העכבר מותחת את הקרקע כמו פלסטלינה, וצל ההר נופל על עמק קטן. רכב עם קפיצים אדומים ממתין ליד דגל הזינוק.",
+  "rules": "הצג כוכב תלת־ממדי עם מסלול סביב קו משווה הפונה למסך. שמור 128 דגימות רדיוס מחזוריות והשתמש באותה אינטרפולציה לקרקע ולמגע הגלגלים. גרירה משנה כמה דגימות שכנות בטווח מוגבל. תן 15 שניות לערוך או כפתור זינוק, החלק קצוות. אחר כך פזר 12 סוללות מעט מעל פני הקרקע החדשים. ימינה מאיצה עם כיוון השעון, שמאלה בולמת ולמעלה מפעיל קפיץ רק במגע. משוך למרכז הכוכב והגבל מהירות מתחת למהירות הבריחה. הרחב מבט בריחוף. בתוך 75 שניות אספי שמונה סוללות ועברי בקו הסיום לאחר הקפה מלאה. אפשר הקפה נוספת אם חסר פריט. ספר זווית מצטברת גם בחציית האפס. אפשר לערוך מחדש את אותו כוכב.",
+  "up": "הוסף ירח קטן. קפיצה מרמפה שציירתי באזור המסומן מעבירה אליו את הכבידה בהדרגה. הנח עליו תחנת תדלוק ומקפצת חזרה שמכוונת אל החלק האחרון של הכוכב המקורי.",
+  "power": "פיסול כוכב",
+  "mix": "הוסף לפני הזינוק עשר שניות למשיכת משטח גמיש כלפי מעלה. השתמש באותו גובה למראה ולתנועה. הצלחה על פני הגבעה שבנינו מעניקה תג מיוחד."
+ },
+ {
+  "title": "הצונאמי והברווז",
+  "cat": "בנייה",
+  "sub": "ניסוי במים",
+  "tease": "ציירי מגלשה, פתחי את הסכר והעיפי ברווז גומי מעל גלגל ענק.",
+  "cinema": "ברווז צהוב ממצמץ בצינור שקוף ענקי. ברגע שהסכר נפתח, גל טורקיז מגלגל אותו החוצה לעבר גלגל ענק מסתובב. דגלונים מתנופפים. צייר קשת של נתזים סביב הברווז בכל נחיתה.",
+  "rules": "מבט צד על פארק תלת־ממדי. לפני השחרור תן לצייר מגלשה בגרירה מקצה הצינור ולמחוק בקו חוזר. דגום נקודות, הגבל שיפוע והמר את אותו הקו למסילה ולמגע. הדגם מתאר מנצח בפעם הראשונה. הדמה כ־140 טיפות ככדורים במישור עם כבידה והחזרה מקטעי המגלשה. חשב דחיפה לברווז לפי מהירות טיפות קרובות ותן תנופה בסיסית עקבית גם בקצב ציור נמוך. רווח מאט את הזמן עד שלוש שניות. הכניסי את הברווז לבריכה מעבר לגלגל בשלושה פארקים עם גבהים שונים. פגיעה בגלגל מקפיצה, החמצה שומרת את הציור לתיקון ומראה קו מהניסיון האחרון. בדוק שלכל גובה יש רמפה שאפשר לצייר.",
+  "up": "הוסף אולפן שידור חוזר עם סרגל גרירה. דגום את מיקום הברווז וזוויתו, הדגש את רגע העזיבה של הרמפה ואת גובה השיא והשווה את הקפיצה לשיא הקודם בקו מקווקו.",
+  "power": "גל מקפיץ",
+  "mix": "העבר גל נע לאורך המסלול. פגיעה בתזמון מדויק בפסגת הגל משגרת לאזור בונוס, ואיחור יוצר רק נתז. תן אפשרות להאט פעם אחת לפני הגל."
+ },
+ {
+  "title": "סופת הגגות",
+  "cat": "אקשן",
+  "sub": "טיסה ומרדף",
+  "tease": "פרשי כנפי מתכת, חלפי דרך מגדל שעון והגיעי לספינה לפני שהעיר מתקפלת מאחורייך.",
+  "cinema": "ציפור מכנית אדומה מחכה על קצה אנטנה. הרוח מרעידה כל נוצה בנפרד. ברגע שלוחצים על רווח הכנפיים נפרשות והמגדל הראשון נוטה הצידה כמו אבן דומינו. במראה קטנה נראית שרשרת הגגות המתקפלים.",
+  "rules": "תנועה רציפה קדימה. חצים לפנייה וצלילה, מעבר סמוך לקיר בלי לגעת בו טוען דחף שאפשר לפרוק ברווח. הראה גובה בעזרת צל על הגג, רצועות אור בקצות הכנפיים וחץ לשער הבא. בנה קודם מסלול נתון עם מרווח לכנפיים ורק אחר כך בניינים סביבו. שלושה מקטעים בני כעשרים שניות. טבעות מעל גגות, מנהרה במרכז שעון ענקי וטורבינות על סיפון נושאת מטוסים. תן למגדלים שמאחור ליפול בציר הבסיס לפי מרחק הטיסה. התנגשות מחזירה לשער האחרון ומרחיקה את הסופה לשתי שניות. דרוש נחיתה באזור מסומן לסיום. בעת נחיתה הצג במבט רחב את העיר שהפכה למניפה.",
+  "up": "הוסף פיצול לפני השעון. המסלול העליון עובר בעננים עם משבי רוח. הקיצור הפנימי חוצה גלגלי שיניים בתזמון קבוע עם פסי אזהרה. השווה את זמני שתי הדרכים בגמר.",
+  "power": "מרדף דומינו",
+  "mix": "הנפש שורה של מבנים שמתקפלים ברצף בעקבות התקדמות השחקנית. הקדימי את הגל בשלוש פעולות רצופות כדי לפתוח נתיב רוח. הגל מוותר ליד אזור אימון."
+ },
+ {
+  "title": "גנבי הירח",
+  "cat": "אקשן",
+  "sub": "דו־קרב במסלול",
+  "tease": "כל אחת מטיסה כוכב לכת. רק הירח שמקיף אותו יכול לאסוף זהב ולגנוב נקודות.",
+  "cinema": "שני כוכבים חיים עם טבעות שבתאי צוללים לזירה מעוגלת מעל ערפילית. לכל כוכב ירח קטן שמותח אחריו זנב של שביטים. מבט יציב מעל זירה אחת מציגה את מסלולי שניהם.",
+  "rules": "לשתיים. כוכבים נעים קדימה אוטומטית. A ו־D מסובבים את הראשון, והחצים ימינה ושמאלה מסובבים את השני. W וחץ למעלה מכווצים זמנית את מסלול הירח ומאיצים אותו. הצג את צד הסיבוב וחיזוי מקווקו. רק ירחים אוספים זהב. כשירח נוגע בכוכב האחר עוברת נקודה אחת אם יש מה להעביר, עם שתי שניות חסינות מהבהבת. התנגשות עם גבול מחזירה בעדינות. התאם רדיוס לפי הניקוד עד לתקרה. דקה אחת, בעשר השניות האחרונות נוסף לכל צד ירח מול הירח הראשון ונוצר ציור כפול של מסלולים. הצג ניצחון או תיקו ומספר גניבות מוצלחות. בדוק ששני ירחים לא גורעים פעמיים באותו צעד.",
+  "up": "צור ליקוי חמה בן שלוש שניות בכל רבע דקה במהלך המשחק. הכוכבים הרחוקים דועכים, שולי הזירה והירחים נשארים ברורים וכל מטבע מכפיל את ערכו. החזר תאורה עם גל אור איטי.",
+  "power": "ירח במסלול",
+  "mix": "הוסף ירח קטן שמסתובב סביב הדמות או סביב כלי העבודה הפעיל. רק הוא מסוגל לאסוף שלושה מטבעות מיוחדים. תן שליטה ברדיוס והצג את כיוון הסיבוב."
+ },
+ {
+  "title": "קרקס הרובוטים",
+  "cat": "אקשן",
+  "sub": "שיתוף פעולה",
+  "tease": "החזיקו יחד טרמפולינה ושגרו עשרה רובוטים לחללית. האחרון גדול יותר מהחללית עצמה.",
+  "cinema": "אורות הזרקורים נפתחים בין אוהלי קרקס בחלל. רובוט כרום זעיר נופל עם מצנח מקופל, מתיישב באמצע הרשת ומעיף ניצוצות מכפות הרגליים. מעליו חולפת חללית עם פתח יניקה.",
+  "rules": "משחק שיתופי לשתיים באותו מסך. W ו־S מרימים ומנמיכים את הקצה השמאלי, החצים למעלה ולמטה את הימני. הצג את הרשת במבט חזיתי עם עומק. חשב לכל רובוט חצייה של מישור הרשת בין צעדים, הטיה לפי הפרש הגבהים ודחף ממהירות הקצוות. הגבל שיפוע, הבטח גובה מספיק גם ברשת ישרה. עוות את הרשת סביב הפגיעה וצייר תחזית מנוקדת לנחיתה. מעבר כלפי מעלה בפתח שואב רובוט. קירות מחזירים בעדינות. קודם אחד בכל פעם ואחר כך שניים. העשירי ענק, מותח את הרשת בהילוך איטי ומתקפל לקובייה בכניסה לחללית. עשר הצלות ב־90 שניות מנצחות. אם הזמן נגמר הצג כמה חסרות והצעה לתיקון זווית.",
+  "up": "הוסף מהלך מתואם. כשהקצוות עולים יחד ברבע השנייה שלפני נחיתה, הזמן מאט, קו זהב מאחד את שתי הידיות והניתור נמשך לעבר הפתח. ספר כמה שיגורים משותפים הצליחו.",
+  "power": "קפיצה מתואמת",
+  "mix": "צור משטח גמיש שנטען בשתי פעולות מתוזמנות. בשיתוף פעולה כל שחקנית תורמת לחיצה, וביחיד שתי פעימות רצופות עושות זאת. הצג חיזוי מסלול לפני השיגור."
+ },
+ {
+  "title": "האי שמתפרק בלילה",
+  "cat": "עולם פתוח",
+  "sub": "קפיצות ובנייה",
+  "tease": "בשקיעה האדמה עפה לשמיים. תפסי טרמפ על חלקי האי כדי לבנות ספינת אוויר.",
+  "cinema": "טחנת רוח על אי של קוביות אדמה מעל מפל. עצי דובדבן נעים ברוח. השמש שוקעת והצל של הטחנה מצביע על גוש אדמה שמאיר בשוליו ואז מתרומם יחד עם העץ וכל מה שעליו.",
+  "rules": "בנה אי של 5 על 5 גושים ומעליו ארבעה רציפים זעירים. חצים ביחס למבט, רווח לקפיצה עם חסד קצר אחרי ירידה מהקצה, E להרכבה. כל 18 שניות מתחלף יום ולילה. שלוש מעליות אדמה עולות בלילה ויורדות ביום, עם התרעה של שלוש שניות. הזז את הרובוט עם הגוש שעליו הוא עומד והצג עיגול נחיתה מתחתיו. תכנן מסלול אפשרי לכל אחד מארבעת חלקי ספינת האוויר, כולל דרך חזרה. את החלקים שאספנו רואים מצטברים סביב הטחנה. נפילה מחזירה לשם עם כל החלקים. חברי אותם, פרשי מפרש והטיסי את האי כולו אל הזריחה. בגמר הצג זמן, נפילות ומספר לילות.",
+  "up": "הוסף זוג איי עננים שמתחברים רק בזריחה. כשחוצים ביניהם בזמן מקבלים מפרש זהוב, שמאפשר לכוון את הספינה בסוף ולעבור בקשת סלע סודית. שמור גישה לסיום הרגיל תמיד.",
+  "power": "איים עולים",
+  "mix": "נתק שלושה משטחים מוכרים בשעת שקיעה והרם אותם בהדרגה. ניתן לתפוס עליהם טרמפ או להניח עליהם מטען. בהגעה לגובה נחשף פרס, ובזריחה הכל חוזר למקום."
+ },
+ {
+  "title": "הכיתה בגודל של נמלה",
+  "cat": "אקשן",
+  "sub": "טיסה מדויקת",
+  "tease": "המריאי ממחברת, דאי על זרם של מאוורר ונחתי בקלמר שבצד השני של הכיתה.",
+  "cinema": "מבט נמוך מאחורי מטוס נייר זעיר. קו כחול במחברת הופך למסלול המראה. גרגרי מחק ענקיים, סיבים בנייר, קרני שמש ואבק גיר גורמים לשולחן להיראות כמו שדה תעופה.",
+  "rules": "רווח מזניק מהמחברת. אחרי הזינוק חצים לצדדים לפנייה, למעלה לטיפוס ולמטה לצלילה, רווח לגלגול שמוסיף דחף אחת לשלוש שניות. טיסה קדימה עם אובדן גובה עדין. תן שמונה חישוקי אטבים מסודרים במסלול נגיש מתחת לכיסא, בין ספרים, מול מאוורר ובתוך גליל קרטון. הראה רצועות אוויר שמרימות את המטוס מעל ערמת ספרים. מקם חץ לחישוק הבא ובדוק חציית המישור גם במהירות. בכל חישוק שמור כיוון וגובה לניסיון חוזר. מגע ברהיט מקמט את החרטום ומחזיר לנקודה. קרב את המבט במנהרה. אחרי החישוק האחרון הקלמר נפתח וצריך להאט בלחיצה על B ליד משטח הנחיתה. סיים בתמונה של כל המסלול כקו עיפרון על מחברת.",
+  "up": "תן לבחור קיפול צר מהיר, דאון רחב ששומר גובה או מטוס זעיר עם פניות חדות. שנה את גיאומטריית הנייר ואת התנועה בהתאמה. וודא שכולם עוברים בגליל ושמור זמן שיא נפרד לכל דגם.",
+  "power": "עולם ענק",
+  "mix": "כווץ את השחקנית או את כלי העבודה לגודל של נמלה בפינת בונוס אחת. בנה מסלול בין חפצים יומיומיים שנהפכו למגדלים והשתמש במשב ממאוורר כמעלית."
+ },
+ {
+  "title": "הזכוכית שרה",
+  "cat": "בנייה",
+  "sub": "מוזיקה ושיווי משקל",
+  "tease": "בני מגדל מזכוכית על קרונית נעה. כל קומה היא תו, ובסיום העיר מנגנת את השיר שלך.",
+  "cinema": "גשר רכבת בלילה, נהר כהה וחלונות עיר כבויים. מנוף מטלטל קוביית זכוכית ענבר מעל קרונית פליז. כשהקובייה נוחתת, אור מתקדם מתוכה לחלון ראשון מעבר לנהר.",
+  "rules": "במבט חזיתי עם עומק תלת־ממדי החצים ימינה ושמאלה מסיעים את הקרונית ורווח משחרר קומה מתנדנדת. הראה צל נפילה וקו מרכז כובד. בכל חיבור חשב חפיפה בין מלבנים ומרכז מסה משוקלל של כל הקומות שמעל. אם חורג, תן חצי שנייה לתקן בהאצה נגדית עם השפעת תאוצה על המרכז האפקטיבי. סדק זוהר מסמן את נקודת הסיכון. רק הקומות שלא נתמכות נופלות ומסתובבות סביב הפינה שלהן. תן להמשיך מהחלק היציב. לכל צבע תו בסולם פנטטוני ומספר חזותי. הנחה מדויקת יוצרת אקורד. בגובה עשר קומות הקרונית עוצרת, נגן את התווים בסדר הבנייה והאר את כל קו הרקיע בקצב, גם בהשתקה. תן לשמוע שוב ולבנות מנגינה חדשה.",
+  "up": "צור מצב הופעה. בחרי חמישה תווים בלחיצה על חלונות לפני ההתחלה. בכל שלב מוצעות שתי קומות שאחת מהן מתאימה לתו המבוקש. השלמת המנגינה מפעילה מקהלה של גשרים מוארים.",
+  "power": "מנגינת זכוכית",
+  "mix": "חבר כל פעולה מוצלחת לתו ולחלון זכוכית שנדלק. אחרי חמישה תווים נגן את הרצף שיצרנו והפוך אותו לגשר צבעוני או לאפקט בונוס. צור משוב חזותי גם בהשתקה."
+ },
+ {
+  "title": "האוקיינוס מחליף צבע",
+  "cat": "עולם פתוח",
+  "sub": "תחרות בלהקות",
+  "tease": "הובילו שתי להקות בתוך שונית. כשהזרם מגיע, כל דג יכול להחליף צד.",
+  "cinema": "מבט מעל שונית תלת־ממדית. קרני שמש חודרות דרך גלים, מניפות אלמוגים מתקפלות וביניהן שתי צוללות קטנות. כשהן נפגשות, שובל דגים זהוב וכחול מצייר ספירלה חיה.",
+  "rules": "לשתיים על אותה מקלדת. WASD וחצים מכוונים שתי צוללות באותו מישור. התחל עם עשרה דגים בכל להקה וחמישים דגי כסף חופשיים. לכל אחד מ־70 הדגים זהות ובעלות אחת. משוך דג חופשי לצוללת הקרובה בטווח. דג עובר צד רק אם נשאר שנייה שלמה קרוב יותר ליריבה בהפרש ברור. הצג מד מעבר וחסינות קצרה, הוסף סימני סנפיר שונים. דגים שוחים בתיאום, נמנעים מחפיפה וסובבים אלמוגים. בכל עשרים שניות בועות מזהירות מפני זרם צדדי, וצל של שונית נותן מחסה. בתום 75 שניות עצור את ההחלפות, סדר כל קבוצה בצורת דג ענקי והכרז על ניצחון או תיקו. ודא בכל רגע שסכום הקבוצות והחופשיים הוא 70.",
+  "up": "העבר לווייתן ענקי מתחת לזירה באמצע המשחק. השובל שלו מושך בדחיפה עדינה ומוסיף מהירות לארבע שניות. סמן כל דג שקיבל דחיפה בזנב זוהר. הלווייתן לא נכנס למניין הדגים.",
+  "power": "להקה חיה",
+  "mix": "כל הצלחה מזמינה יצור זעיר לשובל שעוקב אחרי הדמות או כלי העבודה. היצורים שומרים מרחק ומתאספים לצורה ענקית כשיש חמישה. תן לצורה לבצע פעולה מועילה אחת."
+ }
+];
+const $=id=>document.getElementById(id);
+const shapes={
+ back:'<path d="M4 12h16m-7-7 7 7-7 7"/>',go:'<path d="M5 19 19 5M6 5h13v13"/>',help:'<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3c-1 .6-1 1-1 2m0 3h.01"/>',
+ mix:'<path d="M3 6h2c6 0 7 12 13 12h3l-3-3m3 3-3 3M3 18h2c2 0 3.7-1.6 5-4M14 9c1.7-2.4 2.5-3 4-3h3l-3-3m3 3-3 3"/>',
+ dice:'<rect x="3" y="3" width="18" height="18" rx="4"/><path stroke-width="3" d="M8 8h0m8 0h0m-4 4h0m-4 4h0m8 0h0"/>',
+ search:'<circle cx="10" cy="10" r="7"/><path d="m16 16 5 5"/>',
+ copy:'<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v10a1 1 0 0 0 1 1h1"/>',
+ x:'<path d="m6 6 12 12M6 18 18 6"/>',duo:'<circle cx="8" cy="8" r="3"/><path d="M2 20v-2a6 5 0 0 1 12 0v2M15 5a3 3 0 0 1 0 6m2 2q5 1 5 7"/>',
+ tools:'<path d="M21 6a6 6 0 0 1-7 8L7 21a3 3 0 0 1-4-4l7-7a6 6 0 0 1 8-7l-4 4 3 3Z"/>'
+};
+const icon=name=>'<svg aria-hidden="true" viewBox="0 0 24 24">'+shapes[name]+'</svg>';
+document.querySelectorAll('[data-i]').forEach(e=>e.outerHTML=icon(e.dataset.i));
+const intro='צור ב־Gemini Canvas משחק דפדפן מקורי, תלת־ממדי וניתן למשחק בשם ';
+const engine=`החזר קובץ HTML שלם להרצה בתצוגה המקדימה, כולל CSS ו־JavaScript. השתמש ב־Three.js בגרסה קבועה שנטענת פעם אחת כמודול מדפדפן. צור את הדגמים, הסביבה, החומרים והאנימציות בקוד. ללא תמונות חיצוניות, שרת, מפתח API, מצלמת רשת או מיקרופון. אם הספרייה או WebGL אינם זמינים, הצג הודעת הסבר בעברית במקום מסך ריק.
 
-const dialog = document.querySelector('dialog')
-const field = dialog.querySelector('textarea')
-const feedback = document.querySelector('#feedback')
-const notice = document.querySelector('#notice')
-let timer
+בימוי ועיצוב
+בפריים הראשון רואים סביבה חיה ודמות או כלי עם צללית ברורה, חלקים נעים ותגובה מיידית לפעולה. השתמש בשלוש שכבות עומק, אור מפתח חם ואור שוליים קר, צל מגע וערפל מרחק עדין. שמור על היעדים קריאים גם בתנועה. נעילת מבט רכה, ללא רעידות כפויות. תן רגע אחד שבו פעולה של השחקנית משנה את הנוף באופן שנשאר גלוי. צור סגנון אישי שמתאים לילדים.
 
-function showPrompt(title, prompt) {
-  if (!dialog.open) {
-    document.querySelector('#promptTitle').textContent = title
-    field.value = prompt
-    feedback.textContent = ''
-    dialog.showModal()
-    field.scrollTop = 0
-  }
+הפעלה ובדיקה
+התחל במשימה עובדת מקצה לקצה ואז הוסף ליטוש. הצג הוראה אחת בכל פעם בעברית פשוטה, מימין לשמאל, עם ציור המקשים, יעד נוכחי ומד התקדמות. כפתור התחלה אחד, השהיה, השתקה, ניסיון חוזר ו־R לאיפוס מלא. צלילים קצרים עם Web Audio רק אחרי לחיצה. השתמש ב־KeyboardEvent.code כדי שגם מקלדת עברית תעבוד, מנע גלילת חצים ורווח בזמן משחק ושחרר מקשים והשהה באובדן מיקוד. התאם לחלון קטן בכרומבוק. השתמש בלולאת ציור אחת, בצעדי זמן קבועים, בשימוש חוזר בגיאומטריה וביחס פיקסלים עד 1.5. אם איטי, צמצם אפקטים לפני פגיעה במשחקיות. בדוק שליטה, הגעה לסיום, טיפול בכישלון ושתי התחלות מחדש ללא שכפול מאזינים. החזר את הקוד המלא כיחידה אחת, עם כל הפעולות מחוברות.`;
+const repair=`תקן את המשחק בשיחה הזאת תוך שמירה על העיצוב ועל כל מה שכבר עובד.
+הפעולה שעשיתי הייתה [כתבי כאן מה עשית].
+במקום מה שציפיתי, קרה הדבר הבא [כתבי מה ראית או הדביקי את השגיאה].
+בדוק קודם טעינת Three.js, זמינות WebGL, גודל התצוגה, מיקום המבט והאור, מיקוד המקלדת, שעון המשחק והמעבר מכפתור ההתחלה למשחק. אתר את הסיבה הספציפית, תקן אותה בקוד ואל תשנה את כללי המשחק ללא צורך. אם טעינת הספרייה חסומה, הסבר זאת ותן חלופה מקומית שאפשר להריץ באותו חלון. בדוק גם איפוס והפעלה חוזרת. החזר גרסה שלמה להרצה באותו Canvas.`;
+const duo=[6,8,13,14,18],dlg=$('dialog'),out=$('out');
+let current=0,other=4,mode='base',filter='הכול',lastRandom=-1;
+const avoid=(i,arr)=>{let choices=arr.filter(x=>x!==i);return choices.length?choices[Math.floor(Math.random()*choices.length)]:arr[0]};
+const all=games.map((g,i)=>i);
+function promptFor(i,type='base',j=4){
+ const g=games[i],h=games[j];
+ if(type==='fix')return repair;
+ if(type==='plus')return 'המשך מהגרסה העובדת של ״'+g.title+'״ באותה שיחה. שמור על ההתקדמות, השליטה, המראה והמשימה המקורית. הוסף את השדרוג הבא למשחק עצמו.\n\n'+g.up+'\n\nתן לשחקנית לגלות את השינוי דרך פעולה. הוסף הסבר קצר בעברית ברגע המתאים. בדוק שאפשר להשלים את המשחק עם התוספת, לחזור למצב המקורי ולאפס את שניהם. החזר את הגרסה המלאה המעודכנת להרצה ב־Canvas.';
+ let name=g.title,twist='';
+ if(type==='mix'){
+ name+=' × '+h.power;
+ twist='\n\nמשימת בונוס מעולם ״'+h.title+'״\n'+h.mix+'\nהפעל את הכוח אחרי ההצלחה הראשונה ב״'+g.title+'״. שלב אותו בפעולה שכבר קיימת במשחק הבסיס. הצג רמז קצר לפני השימוש, שינוי ברור בתנועה או בחוקי העולם ופרס גלוי בסוף. התאם את הכוח לגיאומטריה ולמספר המשתתפות של משחק הבסיס. במשחק זוגי הקפד על הזדמנות שווה לשתיהן. השאר מסלול רגיל תקין אם מדלגים על הבונוס. ודא שכללים זמניים מסתיימים וחוזרים למצבם גם אחרי נפילה או איפוס.';
+ }
+ return intro+'״'+name+'״. '+(duo.includes(i)?'משחק מקומי לשתיים על מקלדת אחת ומסך משותף. טפל במקשים בו־זמנית.':'משחק לשחקנית אחת. אפשר הפעלה מהמקשים או מהמשטח בהתאם למשימה.')+'\n\nרגע הפתיחה\n'+g.cinema+'\n\nאיך משחקים ומנצחים\n'+g.rules+twist+'\n\n'+engine;
 }
-function selectPrompt() {
-  field.focus()
-  field.select()
-  field.setSelectionRange(0, field.value.length)
+function sprite(el,i){el.style.setProperty('--x',(i%4)*100/3+'%');el.style.setProperty('--y',Math.floor(i/4)*25+'%')}
+const categories=['הכול','עולם פתוח','אקשן','בנייה','לשתיים'];
+const isIn=(i,f)=>f==='הכול'||(f==='לשתיים'?duo.includes(i):games[i].cat===f);
+for(const f of categories){
+ let b=document.createElement('button');b.innerHTML=(f==='לשתיים'?icon('duo'):'')+f+(f==='הכול'?' · '+games.length:'');b.onclick=()=>{filter=f;$('q').value='';render()};$('cats').append(b);
 }
-async function copyPrompt(title, prompt) {
-  try {
-    await navigator.clipboard.writeText(prompt)
-  } catch {
-    showPrompt(title, prompt)
-    selectPrompt()
-    try {
-      if (!document.execCommand('copy')) throw new Error()
-    } catch {
-      feedback.textContent = 'הטקסט מסומן. לחצי Ctrl+C או בחרי ״העתקה״.'
-      return
-    }
-  }
-  if (dialog.open && field.value === prompt) dialog.close()
-  notice.textContent = 'הפרומפט של ״' + title + '״ הועתק. אפשר להדביק בג׳מיני!'
-  clearTimeout(timer)
-  timer = setTimeout(() => notice.textContent = '', 3200)
+let visible=all;
+function render(){
+ const query=$('q').value.trim().replace(/["׳״']/g,'');
+ Array.from($('cats').children).forEach((b,n)=>b.setAttribute('aria-pressed',categories[n]===filter));
+ visible=all.filter(i=>isIn(i,filter)&&[games[i].title,games[i].cat,games[i].sub,games[i].tease,games[i].power,duo.includes(i)?'זוגי לשתיים':'יחיד'].join(' ').replace(/["׳״']/g,'').includes(query));
+ $('empty').hidden=!!visible.length;$('grid').replaceChildren();
+ for(const i of visible){
+ let g=games[i],card=document.createElement('article');
+ card.innerHTML='<button class="art" aria-label="הצגת הפרומפט של '+g.title+'">'+(duo.includes(i)?'<span class="badge">'+icon('duo')+'לשתיים</span>':'')+'</button><div class="body"><div class="gline">'+g.sub+' <b>· &nbsp;'+g.cat+'</b></div><h2>'+g.title+'</h2><p>'+g.tease+'</p><div class="actions"><button class="accent copy">'+icon('copy')+'העתקת הפרומפט</button><button class="edge more">פרטים ושדרוג</button></div></div>';
+ sprite(card.firstChild,i);card.firstChild.onclick=card.querySelector('.more').onclick=()=>openGame(i);card.querySelector('.copy').onclick=()=>copy(promptFor(i),i);
+ $('grid').append(card);
+ }
 }
-for (const card of document.querySelectorAll('article')) {
-  const title = card.querySelector('h2').textContent
-  const prompt = card.querySelector('template').content.textContent.trim()
-  card.querySelector('.copy').addEventListener('click', () => copyPrompt(title, prompt))
-  card.querySelector('.preview').addEventListener('click', () => showPrompt(title, prompt))
+function opts(el,value,skip){el.replaceChildren();games.forEach((g,i)=>{if(i!==skip)el.add(new Option(g.title,i,false,i===value))})}
+function clearMsg(){$('message').textContent=$('dmsg').textContent=''}
+function update(type){
+ mode=type;clearMsg();let g=games[current],h=games[other];
+ $('title').textContent=type==='fix'?'תיקון משחק':type==='mix'?'מעבדת השילובים':g.title;
+ $('tabs').hidden=type==='fix';
+ for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.mode===type);
+ $('combine').hidden=type!=='mix';
+ if(type==='mix'){opts($('first'),current);opts($('second'),other,current);sprite($('a'),current);sprite($('b'),other)}
+ $('hint').textContent=type==='base'?(duo.includes(current)?'לשתיים על מקלדת אחת. ':'')+g.tease+' הדביקי בשיחה חדשה בג׳מיני.':type==='plus'?'כשהמשחק עובד, הדביקי באותה שיחה. '+g.up.split('.')[0]+'.':type==='mix'?g.title+' × '+h.power+' · '+h.mix.split('.')[0]+'. הדביקי בשיחה חדשה.':'הדביקי באותה שיחה והחליפי את שתי ההערות שבסוגריים בתיאור התקלה.';
+ $('take').innerHTML=icon('copy')+({base:'העתקת הפרומפט',plus:'העתקת השדרוג',mix:'העתקת השילוב',fix:'העתקת התיקון'})[type];
+ out.value=promptFor(current,type,other);out.scrollTop=0;
 }
-dialog.querySelector('.close').addEventListener('click', () => dialog.close())
-dialog.querySelector('.copy').addEventListener('click', () => copyPrompt(document.querySelector('#promptTitle').textContent, field.value))
-dialog.querySelector('.select').addEventListener('click', selectPrompt)
-dialog.addEventListener('click', event => {
-  if (event.target !== dialog) return
-  const box = dialog.getBoundingClientRect()
-  if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close()
-})
-</script>
-</body></html>
-
+function openGame(i,type='base',j){
+ current=i;other=j??avoid(i,all);$('help').hidden=true;$('studio').hidden=false;update(type);if(!dlg.open)dlg.showModal();dlg.scrollTop=0;out.scrollTop=0;
+}
+let timer;
+function notify(txt){clearMsg();(dlg.open?$('dmsg'):$('message')).textContent=txt;clearTimeout(timer);timer=setTimeout(clearMsg,3000)}
+function mark(){out.focus();out.select();out.setSelectionRange(0,out.value.length)}
+async function copy(value,i){
+ try{await navigator.clipboard.writeText(value)}
+ catch{
+  if(!dlg.open)openGame(i);
+  out.value=value;mark();
+  try{if(!document.execCommand('copy'))throw Error()}catch{notify('הטקסט מסומן. לחצי Ctrl+C להעתקה.');return}
+ }
+ notify('הועתק! עכשיו הדביקי בג׳מיני בעזרת Ctrl+V');
+}
+$('q').oninput=render;
+$('reset').onclick=()=>$('cats').firstChild.click();
+$('how').onclick=()=>{clearMsg();$('studio').hidden=true;$('help').hidden=false;$('title').textContent='איך הופכים פרומפט למשחק?';dlg.showModal();dlg.scrollTop=0};
+$('close').onclick=$('choose').onclick=()=>dlg.close();dlg.addEventListener('close',clearMsg);
+dlg.onclick=e=>{if(e.target===dlg){let r=dlg.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dlg.close()}};
+$('zoom').onclick=e=>{let b=e.currentTarget,big=b.getAttribute('aria-pressed')!=='true';document.documentElement.style.fontSize=big?'19px':'';b.setAttribute('aria-pressed',big);b.textContent=big?'א−':'א+'};
+$('mix').onclick=()=>openGame(9,'mix',4);
+$('random').onclick=()=>{if(!visible.length){$('reset').click()}lastRandom=avoid(lastRandom,visible);openGame(lastRandom)};
+$('shuffle').onclick=()=>openGame(avoid(current,all),'mix');
+$('fix').onclick=()=>openGame(0,'fix');
+$('first').onchange=e=>{current=+e.target.value;if(other===current)other=avoid(current,all);update('mix')};
+$('second').onchange=e=>{other=+e.target.value;update('mix')};
+for(const btn of $('tabs').children)btn.onclick=()=>update(btn.dataset.mode);
+$('take').onclick=()=>copy(out.value,current);$('select').onclick=mark;render();
+</script></body></html>
