@@ -4,11 +4,18 @@
 window.SITE = {
   lessons: [
     {
+      title: "שיעור: בונות אתר למשחק שלנו",
+      text: "מהמשחק או מהעולם התלת־ממדי בגמיני לוחצים ייצוא ← Google Sites, ומקבלים אתר אמיתי. אפשר גם להוסיף סרטון מיוטיוב.",
+      href: "lessons/sites.html",
+      icon: "star", color: "sky",
+      tags: ["חדש"]
+    },
+    {
       title: "שיעור: יוצרות משחק משימות בעולם פתוח",
       text: "בוחרות עולם, מעתיקות פרומפט לג׳מיני ובונות משחק תלת־ממדי עם משימות משלנו.",
       href: "lessons/games-worlds.html",
       icon: "star", color: "coral",
-      tags: ["חדש"]
+      tags: []
     },
     {
       title: "שיעור: יוצרות חדר בריחה בקוד",

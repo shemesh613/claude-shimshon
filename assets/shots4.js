@@ -33,7 +33,14 @@
     estyped: { img: "img/es-1.jpg", w: 690, h: 220, url: "gemini.google.com" },
     eschat: { img: "img/es-2.jpg", w: 730, h: 340, url: "gemini.google.com" },
     esroom: { img: "img/es-3.jpg", w: 1000, h: 591, url: "gemini.google.com" },
-    esquiz: { img: "img/es-4.jpg", w: 1000, h: 591, url: "gemini.google.com" }
+    esquiz: { img: "img/es-4.jpg", w: 1000, h: 591, url: "gemini.google.com" },
+    wsexport: { img: "img/ws-1.jpg", w: 790, h: 330, url: "gemini.google.com" },
+    wsmenu: { img: "img/ws-2.jpg", w: 790, h: 330, url: "gemini.google.com" },
+    wseditor: { img: "img/ws-3.jpg", w: 1280, h: 551, url: "sites.google.com" },
+    wsyt: { img: "img/ws-4.jpg", w: 460, h: 490, url: "youtube.com" },
+    wscode: { img: "img/ws-5.jpg", w: 1254, h: 470, url: "youtube.com" },
+    wsembed: { img: "img/ws-6.jpg", w: 568, h: 334, url: "sites.google.com" },
+    wslive: { img: "img/ws-7.jpg", w: 1000, h: 636, url: "sites.google.com" }
   };
   const MARKS = {
     searchBox: ["search", 470, 28, 860, 50],
@@ -94,7 +101,17 @@
     xObject: ["esroom", 212, 238, 85, 158],
     xNext: ["esroom", 172, 22, 120, 50],
     xQuiz: ["esquiz", 238, 42, 524, 506],
-    xAnswer: ["esquiz", 263, 292, 473, 65]
+    xAnswer: ["esquiz", 263, 292, 473, 65],
+    wExport: ["wsexport", 548, 15, 96, 34],
+    wSites: ["wsmenu", 550, 58, 136, 32],
+    wPublish: ["wseditor", 70, 12, 98, 40],
+    wEmbedBtn: ["wseditor", 160, 122, 70, 66],
+    wYtEmbed: ["wsyt", 364, 194, 74, 92],
+    wYtCode: ["wscode", 106, 66, 300, 268],
+    wYtCopy: ["wscode", 6, 421, 74, 42],
+    wCodeTab: ["wsembed", 346, 64, 82, 44],
+    wPaste: ["wsembed", 20, 120, 528, 126],
+    wLive: ["wslive", 640, 40, 230, 270]
   };
   const SETS = {
     S: [
@@ -155,6 +172,16 @@
       { mark: "xNext", cap: "לא מוצאים? לוחצים על חפץ הבא" },
       { mark: "xAnswer", cap: "עונים על החידה, ומדליקים עוד נר!", click: true },
       { mark: "gMore", cap: "קשה מדי? קל מדי? כותבים באותה שיחה מה לשנות" }
+    ],
+    SITE: [
+      { mark: "wExport", cap: "פותחים את המשחק בגמיני ולוחצים על ייצוא", click: true },
+      { mark: "wSites", cap: "בוחרים Google Sites, ונפתח אתר חדש עם המשחק", click: true },
+      { mark: "wPublish", cap: "באתר לוחצים פרסום, בוחרים שם לכתובת ומפרסמים", click: true },
+      { mark: "wYtEmbed", cap: "רוצים סרטון? ביוטיוב לוחצים שיתוף ואז הטמעה", click: true },
+      { mark: "wYtCopy", cap: "מעתיקים את קוד ההטמעה", click: true },
+      { mark: "wCodeTab", cap: "באתר: הוספה ← הטמעה ← הטמעת קוד", click: true },
+      { mark: "wPaste", cap: "מדביקים את הקוד, לוחצים הבא והוספה, ושוב פרסום" },
+      { mark: "wLive", cap: "האתר מוכן! שולחים את הקישור לחברים ולמשפחה" }
     ]
   };
 

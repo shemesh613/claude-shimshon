@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>אתר למשחק שלנו</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Varela+Round&family=Rubik:wght@400;500&family=IBM+Plex+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="../assets/site.css?v=2026-11-16-kid">
+<style>
+  .ex-list { display: grid; gap: 22px; margin: 16px auto 0; max-width: 860px; }
+  .ex { background: var(--surface); border: 2.5px solid var(--line); border-radius: 22px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .ex h3 { margin: 0; font: 600 1.2em/1.3 var(--font-display); }
+  .ex img { width: 100%; height: auto; border-radius: 14px; display: block; background: var(--line); }
+  .ex .prompt { margin: 0; font-size: 1em; background: var(--bg, #f6f8fc); border-radius: 12px; padding: 8px 12px; }
+  .ex .more { margin: 0; font-size: .95em; color: var(--muted); }
+  .ex .copy { align-self: flex-start; min-height: 44px; padding: 6px 18px; font-size: .9em; }
+  .live { position: relative; border-radius: 14px; overflow: hidden; background: #111; aspect-ratio: 1019 / 520; }
+  .live img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .live iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .live.on img, .live.on .live-play { display: none; }
+  .live-play { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; border: 0; cursor: pointer; background: rgba(20,26,46,.35); color: #fff; font: 600 1.15em/1.2 var(--font-display); }
+  .live-play span { width: 84px; height: 84px; border-radius: 50%; background: var(--coral); display: grid; place-items: center; font-size: 36px; box-shadow: 0 6px 0 #d9584a; }
+  .live-play b { background: rgba(0,0,0,.55); padding: 6px 16px; border-radius: 999px; }
+  .open-full { align-self: flex-start; font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; }
+  .idea-list { display: grid; gap: 10px; padding: 0; list-style: none; margin: 14px 0 0; }
+  .idea-list li { background: var(--surface); border: 2.5px dashed var(--line); border-radius: 16px; padding: 10px 14px; }
+  .aside-box { display: flex; gap: 14px; align-items: center; background: var(--surface); border: 2.5px dashed var(--line); border-radius: 20px; padding: 12px; margin: 22px 0; text-decoration: none; color: inherit; }
+  .aside-box img { width: 140px; height: 88px; object-fit: cover; border-radius: 12px; flex: none; }
+  .aside-box b { display: block; font: 600 1.1em/1.3 var(--font-display); }
+  .yt-demo { position: relative; aspect-ratio: 16/9; border-radius: 16px; overflow: hidden; background: #000; max-width: 720px; margin: 10px auto; }
+  .yt-demo iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .site-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; margin-top: 12px; }
+  .site-card { display: flex; flex-direction: column; background: var(--surface); border: 2.5px solid var(--line); border-radius: 18px; overflow: hidden; text-decoration: none; color: inherit; }
+  .site-card img { width: 100%; aspect-ratio: 16/10; object-fit: cover; display: block; }
+  .site-card span { padding: 10px 12px; font-weight: 600; }
+  .site-card small { padding: 0 12px 10px; color: var(--muted); }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">דילוג לתוכן</a>
+<div class="wrap">
+  <header class="top"><div class="crumbs"><a href="../index.html">→ חזרה לאתר החוג</a></div><nav aria-label="הגדרות"><button class="size-btn" id="size-btn" type="button" aria-pressed="false" aria-label="הגדלת טקסט">א+ טקסט גדול</button></nav></header>
+<main id="main">
+
+  <section class="lesson-hero">
+    <span class="icon sky"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg></span>
+    <div>
+      <h1>בונים אתר למשחק שלנו</h1>
+      <p>לוקחים משחק או עולם תלת־ממד שבנינו בגמיני, והופכים אותו לאתר אמיתי עם כתובת, שאפשר לשלוח לכולם.</p>
+    </div>
+  </section>
+  <section class="wow"><h2>🌐 אתר שבנינו בחוג! (לחצו ושחקו)</h2><div class="wow-row"><a href="https://sites.google.com/view/ertwwrey4erwy/full-page-embed" target="_blank" rel="noopener"><img src="img/site-g1.jpg" alt="חדר בריחה תלת־ממדי: בית המקדש" loading="lazy"><span>חדר בריחה תלת־ממדי: בית המקדש</span></a></div></section>
+
+  <section class="today">
+    <h2>🎯 מה נעשה היום?</h2>
+    <ol>
+      <li>מייצאים משחק מגמיני ל־Google Sites, ומקבלים אתר</li>
+      <li>מפרסמים את האתר ומקבלים קישור</li>
+      <li>בונוס: מוסיפים לאתר סרטון מיוטיוב</li>
+    </ol>
+  </section>
+  <p class="fig-note">צריכות משחק? משתמשות במשחק מ<a href="games.html">שיעור המשחקים</a> או בעולם מ<a href="sim3d.html">שיעור העולם התלת־ממדי</a>.</p>
+
+  <h2 class="sec">צופים בסרטון</h2>
+  <div class="player" data-set="SITE" data-intro="לוחצים ▶ וצופים איך בונים אתר מהמשחק">
+    <div class="caption"><span class="step-num movie-num">1</span><span class="movie-caption"></span></div>
+    <div class="movie-host"></div>
+    <div class="controls">
+      <button class="btn movie-play" type="button">נגן ▶</button>
+      <button class="btn ghost movie-restart" type="button">מההתחלה</button>
+      <div class="progress movie-progress"></div>
+    </div>
+  </div>
+
+  <h2 class="sec">עכשיו אתן!</h2>
+  <section class="step">
+    <div class="step-head"><span class="step-num">1</span><h3>לוחצים על ייצוא</h3></div>
+    <p>פותחים בגמיני את המשחק שבנינו. למעלה, ליד הכפתורים <b>קוד</b> ו<b>תצוגה מקדימה</b>, לוחצים על <b>ייצוא</b>.</p>
+    <figure class="real" data-shot="wsexport" data-marks="wExport:1" aria-label="כפתור הייצוא מסומן"></figure>
+  </section>
+
+  <section class="step">
+    <div class="step-head"><span class="step-num">2</span><h3>בוחרים Google Sites</h3></div>
+    <p>בתפריט לוחצים <b>Google Sites</b>. נפתח אתר חדש, והמשחק כבר בתוכו!</p>
+    <figure class="real" data-shot="wsmenu" data-marks="wSites:2" aria-label="האפשרות Google Sites מסומנת"></figure>
+  </section>
+
+  <section class="step">
+    <div class="step-head"><span class="step-num">3</span><h3>מפרסמים את האתר</h3></div>
+    <p>באתר לוחצים למעלה על <b>פרסום</b>. בוחרים שם קצר באנגלית לכתובת, ולוחצים שוב <b>פרסום</b>. עכשיו יש לאתר קישור!</p>
+    <figure class="real" data-shot="wseditor" data-marks="wPublish:3" aria-label="כפתור הפרסום מסומן"></figure>
+  </section>
+  <div class="note"><b>💡 חשוב:</b> אתר שנבנה בחשבון של בית הספר נפתח רק למי שמחובר לחשבון בית ספר. אתר שנבנה בחשבון Gmail רגיל נפתח לכולם.</div>
+
+  <h2 class="sec">🎬 בונוס: סרטון מיוטיוב באתר</h2>
+  <section class="step">
+    <div class="step-head"><span class="step-num">4</span><h3>ביוטיוב: שיתוף ← הטמעה</h3></div>
+    <p>פותחים ביוטיוב את הסרטון שרוצות. מתחת לסרטון לוחצים <b>שיתוף</b>, ואז <b>הטמעה</b>.</p>
+    <figure class="real" data-shot="wsyt" data-marks="wYtEmbed:4" aria-label="הכפתור הטמעה מסומן"></figure>
+  </section>
+
+  <section class="step">
+    <div class="step-head"><span class="step-num">5</span><h3>מעתיקים את הקוד</h3></div>
+    <p>מופיע קוד שמתחיל ב־<b>iframe</b>. לוחצים <b>העתקה</b>.</p>
+    <figure class="real" data-shot="wscode" data-marks="wYtCode:5,wYtCopy:5" aria-label="קוד ההטמעה וכפתור ההעתקה מסומנים"></figure>
+  </section>
+
+  <section class="step">
+    <div class="step-head"><span class="step-num">6</span><h3>מדביקים באתר</h3></div>
+    <p>חוזרים לאתר. בצד לוחצים <b>הוספה</b> ← <b>הטמעה</b> ← <b>הטמעת קוד</b>. מדביקים (Ctrl+V), לוחצים <b>הבא</b> ו<b>הוספה</b>, ובסוף שוב <b>פרסום</b>.</p>
+    <figure class="real" data-shot="wsembed" data-marks="wCodeTab:6,wPaste:6" aria-label="הלשונית הטמעת קוד ותיבת ההדבקה מסומנות"></figure>
+  </section>
+  <p class="fig-note">כך נראה סרטון מוטמע. למשל, "בעקבות הפרשה", פרשת ויחי:</p>
+  <div class="yt-demo"><iframe src="https://www.youtube-nocookie.com/embed/pj5F7eXBs5s" title="בעקבות הפרשה - פרשת ויחי" loading="lazy" allow="encrypted-media; picture-in-picture" allowfullscreen></iframe></div>
+
+  <h2 class="sec">🏆 האתגר שלכן</h2>
+  <ul class="idea-list">
+    <li>🌐 <b>בנו אתר למשחק שלכן ופרסמו אותו</b></li>
+    <li>✍️ <b>הוסיפו לאתר כותרת והסבר איך משחקים</b></li>
+    <li>🎬 <b>הוסיפו סרטון מתאים מיוטיוב</b></li>
+    <li>📨 <b>שלחו את הקישור להורים</b></li>
+  </ul>
+
+  <h2 class="sec">👀 האתר שבנינו בחוג</h2>
+  <p class="fig-note">לוחצים על האתר, והוא נפתח בחלון חדש.</p>
+  <div class="site-grid"><a class="site-card" href="https://sites.google.com/view/ertwwrey4erwy/full-page-embed" target="_blank" rel="noopener"><img src="img/site-g1.jpg" alt="חדר בריחה תלת־ממדי: בית המקדש" loading="lazy"><span>חדר בריחה תלת־ממדי: בית המקדש</span></a></div>
+
+  <a class="aside-box" href="games-worlds.html"><img src="img/game-escape-hanukkah.jpg" alt="" loading="lazy"><div><b>🎮 רעיון למשחק חדש לאתר?</b>בשיעור 19 העולמות בוחרים עולם, מעתיקים את ההוראה לגמיני, ואפילו מערבבים שני עולמות.</div></a>
+
+  <div class="lesson-end"><a class="btn ghost" href="../index.html">→ לכל השיעורים</a></div>
+
+</main>
+  <footer class="footer"><a class="back" href="../index.html">→ חזרה לאתר החוג</a></footer>
+</div>
+<script src="../assets/a11y.js"></script>
+<script src="../assets/shots4.js?v=2026-12-27-site2"></script>
+<script src="../assets/player-plus.js?v=2026-11-16-3d"></script>
+<script src="../assets/lesson-kid.js?v=2026-11-16-kid"></script>
+<script src="../assets/fullscreen.js?v=2026-11-16-3d"></script>
+</body>
+</html>
