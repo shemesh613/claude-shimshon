@@ -75,6 +75,9 @@ window.SITE = {
     }
   ],
 
+  sites: [
+      { "title": "חדר בריחה תלת־ממדי: בית המקדש", "cover": "lessons/img/site-g1.jpg", "href": "https://sites.google.com/view/ertwwrey4erwy/full-page-embed" }
+  ],
   games: [
       { "title": "חדר בריחה: נס פך השמן", "cover": "lessons/img/game-escape-pach.jpg", "href": "games/escape-pach.html" },
       { "title": "חדר בריחה: חנוכה ומשפחה", "cover": "lessons/img/game-escape-family-form.jpg", "href": "games/escape-family-form.html" },
